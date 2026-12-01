@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雲と雨クエスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style>
+/* VOICE: 小学生向けのにぎやかで親しみやすいゲーム。でも説明はていねい
+   IDEA: 空のバトル。正解するたびに「晴れビーム」で雨雲ボスをけずる
+   PICTURE: 画面上部の空パネルに、表情つきの雲ボスとHPゲージ
+   COLOUR and TYPE: 空色の地 + 雨雲の濃紺パネル + 太陽イエローのアクセント / M PLUS Rounded 1c
+   LAYOUT: 1カラム。ホーム=ステージカード、バトル=ボス→問題→選択肢 */
+:root{color-scheme:light dark;
+--bg:light-dark(#dff1ff,#0b1630);--sky:light-dark(#4aa8f0,#1b2f5c);--panel:light-dark(#ffffff,#15234a);
+--ink:light-dark(#10223f,#eef4ff);--sub:light-dark(#4b6080,#a9bbd9);--storm:light-dark(#2b3a5e,#0a1124);
+--sun:#ffc83d;--ok:#1fae6a;--ng:#e2463f;--line:light-dark(#c4dcf2,#2a3d6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
+.lv{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.xpbar{width:110px;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--sun)}
+.icon{border:0;background:var(--panel);border-radius:12px;min-width:44px;height:44px;font-size:14px}
+.hero{background:var(--sky);border-radius:22px;color:#fff;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center;margin-bottom:18px}
+.hero p{margin:6px 0 0;font-size:15px;opacity:.95}
+.hero b{font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stage{position:relative;padding-right:78px!important;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 30%,var(--panel)),var(--panel) 75%);border:2px solid var(--line);border-radius:18px;padding:16px;text-align:left;min-height:120px;display:flex;flex-direction:column;gap:4px;transition:transform .15s}
+.stage:hover{transform:translateY(-2px);border-color:var(--sky)}
+.stage strong{font-size:19px}
+.mini{position:absolute;right:6px;top:8px;width:68px;height:auto}
+.stage span{font-size:14px;color:var(--sub)}
+.stars{color:var(--sun);font-size:18px;letter-spacing:2px;margin-top:auto}
+.stars s{color:var(--line);text-decoration:none}
+.tag{display:inline-block;background:var(--ng);color:#fff;border-radius:8px;padding:0 8px;font-size:13px;align-self:flex-start}
+.note{font-size:13px;color:var(--sub);margin-top:18px}
+/* battle */
+.arena{background:linear-gradient(#7fd1ff,#d4c2ff);border-radius:22px;padding:12px 14px 10px;color:#fff;position:relative;overflow:hidden}
+.sky{position:absolute;inset:0;width:100%;height:100%}
+.arena>.top,.arena>.boss,.arena>.hpw{position:relative;z-index:1}
+.arena>.top,.arena>.hpw{background:#0007;border-radius:14px;padding:4px 10px}
+.beam,.rain{z-index:2}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.hearts{color:#ff6b7a;font-size:20px;letter-spacing:2px}
+.hearts s{color:#5b6a8e;text-decoration:none}
+.boss{display:block;margin:4px auto 2px;width:min(320px,72vw);height:auto;filter:drop-shadow(0 6px 10px #0003)}
+.boss.hit{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-10px) rotate(-3deg)}50%{transform:translateX(9px) rotate(2deg)}80%{transform:translateX(-4px)}}
+.beam{position:absolute;left:50%;bottom:0;width:14px;margin-left:-7px;height:0;background:linear-gradient(#fff6c8,var(--sun));border-radius:8px;box-shadow:0 0 18px var(--sun);opacity:0}
+.beam.go{animation:beam .5s ease-out}
+@keyframes beam{0%{height:0;opacity:1}60%{height:75%;opacity:1}100%{height:75%;opacity:0}}
+.rain{position:absolute;inset:0;pointer-events:none;opacity:0}
+.rain.go{animation:rain .8s}
+@keyframes rain{0%,100%{opacity:0}30%{opacity:1}}
+.hpw{display:flex;align-items:center;gap:8px;font-size:14px}
+.hp{flex:1;height:14px;background:#0006;border-radius:8px;overflow:hidden}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ff4f6d);transition:width .5s}
+.combo{color:var(--sun);font-weight:800}
+.card{background:var(--panel);border-radius:20px;padding:18px;margin-top:14px;border:2px solid var(--line)}
+.qn{font-size:13px;color:var(--sub)}
+.q{font-size:18px;font-weight:700;margin:4px 0 12px;line-height:1.55}
+.star{color:var(--ng);font-size:13px;font-weight:700}
+.opts{display:grid;gap:10px}
+.opt{border:2px solid var(--line);background:light-dark(#f4f9ff,#1b2c57);border-radius:14px;padding:12px 14px;text-align:left;min-height:52px;font-size:16px;display:flex;gap:10px;align-items:center}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.opt.sel{border-color:var(--sun);background:light-dark(#fff6d6,#3a3720)}
+.opt.ok{border-color:var(--ok);background:light-dark(#e2f7ec,#173d2d)}
+.opt.ng{border-color:var(--ng);background:light-dark(#fde7e6,#4a1f24)}
+.opt:disabled{cursor:default}
+.go{margin-top:12px;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--sun);color:#3a2a00;font-weight:800;font-size:18px}
+.go:disabled{opacity:.45}
+.fb{margin-top:12px;border-radius:14px;padding:12px 14px;font-size:15px}
+.fb.ok{background:light-dark(#e2f7ec,#173d2d)}.fb.ng{background:light-dark(#fde7e6,#4a1f24)}
+.fb b{font-size:18px;display:block}
+.fig{margin:0 0 12px;overflow-x:auto}
+.fig table{border-collapse:collapse;font-size:14px;margin:0 auto}
+.fig td,.fig th{border:1px solid var(--line);padding:3px 7px;text-align:right}
+.fig th{background:light-dark(#e8f3ff,#1f3264);font-weight:700}
+.fig svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.res{text-align:center}
+.big{font-size:clamp(40px,12vw,64px);font-weight:800;line-height:1.05;color:var(--sky)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.ghost{min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-weight:700}
+.list{text-align:left;font-size:14px;margin-top:14px;padding-left:1.2em}
+.list li{margin-bottom:6px}
+.hide{display:none}
+.coin{display:inline-flex;align-items:center;gap:6px;font-weight:800;background:var(--panel);border-radius:22px;padding:6px 12px;font-size:16px}
+.coin::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 45%,#d79a00);box-shadow:inset 0 0 0 2px #b07c00}
+.gband{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px;margin:0 0 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.gband p{margin:4px 0 0;font-size:14px;color:var(--sub)}
+.gband b{font-size:20px}
+.gbtns{display:grid;gap:8px}
+.gbtns .go{margin:0;min-height:46px;font-size:16px;padding:0 16px}
+.gbtns small{display:block;font-size:12px;font-weight:700}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;grid-column:1/-1}
+.dex div{display:flex;gap:8px;align-items:center;font-size:13px;line-height:1.3;border-radius:12px;padding:6px;background:light-dark(#f4f9ff,#1b2c57)}
+.dex .no{opacity:.45}
+.ico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;box-shadow:inset 0 -3px 0 #0003,inset 0 2px 0 #fff6}
+.items{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px}
+.it{flex:none;position:relative;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;min-height:48px;font-size:13px;font-weight:700}
+.it em{font-style:normal;position:absolute;top:-7px;right:-5px;background:var(--ng);color:#fff;border-radius:10px;font-size:12px;padding:0 6px}
+.it:disabled{opacity:.4}
+.buffs{font-size:13px;color:var(--sun);font-weight:800;min-height:1em}
+.opt.gone{opacity:.28;text-decoration:line-through}
+.opt.glow{box-shadow:0 0 0 3px var(--sun),0 0 16px var(--sun)}
+.hintbox{margin:-4px 0 12px;border-radius:12px;padding:10px 12px;background:light-dark(#fff6d6,#3a3720);font-size:15px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--storm);color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;z-index:20;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:10;padding:16px}
+.modal.hide{display:none}
+.mbox{background:var(--panel);border-radius:22px;padding:18px;width:min(520px,100%);max-height:90vh;overflow-y:auto;text-align:center}
+.cap{width:150px;height:auto;animation:wob .35s infinite}
+@keyframes wob{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.pulls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+.pull{border-radius:14px;padding:10px;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;animation:pop .35s both}
+.pull.r1{border-color:#4aa8f0}.pull.r2{border-color:var(--sun);background:light-dark(#fff6d6,#3a3720)}
+.pull .ico{width:52px;height:52px;font-size:24px}
+.pull small{color:var(--sub)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@media(max-width:600px){.gband{grid-template-columns:1fr}}
+@media(max-width:600px){.hero{grid-template-columns:1fr 100px}.q{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>雲と雨クエスト</h1>
+  <span class="coin" id="coins" aria-label="コイン"></span>
+  <div class="lv"><span id="lvname"></span><div class="xpbar"><i id="xpfill"></i></div></div>
+  <button class="icon" id="snd" aria-label="音のオンオフ">音 ON</button>
+</header>
+
+<section id="home">
+  <div class="hero">
+    <div><b>雨雲ボスをたおせ！</b>
+      <p>正解すると晴れビームでダメージ。れんぞく正解でコンボ倍率アップ。ハートが3つなくなるとゲームオーバー。まちがえた問題は「にがて復習」にたまります。</p></div>
+    <svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="88" cy="26" r="16" fill="#ffc83d"/><g fill="#fff"><circle cx="40" cy="58" r="22"/><circle cx="64" cy="50" r="24"/><circle cx="84" cy="64" r="17"/><rect x="22" y="60" width="78" height="22" rx="11"/></g></svg>
+  </div>
+  <div class="gband">
+    <div><b>てんきガチャ</b><p>正解するとコインがもらえるよ（コンボでふえる）。ガチャでアイテムを手に入れて、バトル中に使おう！</p></div>
+    <div class="gbtns"><button class="go" id="g1">1回ひく<small>50コイン</small></button><button class="go" id="g10">10連ひく<small>450コイン・スーパーレア1つ確定</small></button></div>
+    <div class="dex" id="dex"></div>
+  </div>
+  <div class="grid" id="stages"></div>
+  <p class="note">単元「雲と雨」の内容をもとに作った、家庭学習用のオリジナル問題です。「★苦手」は前にまちがえた問題です。記録はこの端末の中だけに保存されます。</p>
+</section>
+
+<section id="battle" class="hide">
+  <div class="arena" id="arena"><svg class="sky" id="sky" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="top"><span class="hearts" id="hearts"></span><span id="qcount"></span><span>スコア <b id="score">0</b></span></div>
+    <svg class="boss" id="boss" viewBox="0 0 240 170" aria-hidden="true"></svg>
+    <div class="beam" id="beam"></div>
+    <svg class="rain" id="rain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="hpw"><span id="bossname"></span><div class="hp"><i id="hpfill"></i></div><span class="combo" id="combo"></span></div>
+  </div>
+  <div class="items" id="items"></div>
+  <div class="buffs" id="buffs"></div>
+  <div class="card">
+    <div class="qn" id="qn"></div>
+    <div class="fig" id="fig"></div>
+    <div class="q" id="q"></div>
+    <div id="hint"></div>
+    <div class="opts" id="opts"></div>
+    <button class="go hide" id="decide">けってい</button>
+    <div id="fb"></div>
+    <button class="go hide" id="next">つぎへ</button>
+  </div>
+  <button class="ghost" id="quit" style="margin-top:12px;width:100%">ホームにもどる</button>
+</section>
+
+<section id="result" class="hide">
+  <div class="card res">
+    <div id="rtitle" style="font-size:22px;font-weight:800"></div>
+    <div class="big" id="rscore"></div>
+    <div class="stars" id="rstars" style="font-size:34px"></div>
+    <div id="rinfo" style="color:var(--sub)"></div>
+    <ul class="list" id="rmiss"></ul>
+    <div class="btns"><button class="go" id="again" style="margin:0">もう一回</button><button class="ghost" id="home2">ホームへ</button></div>
+  </div>
+</section>
+</div>
+<div class="modal hide" id="gmodal"><div class="mbox"><div id="gstage"></div><button class="go" id="gclose">OK</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ---------- 問題データ ----------
+// ok:正解(複数なら「すべて選べ」), ng:まちがい, ex:解説, star:前にまちがえた問題
+const Q1=[
+{id:'a1',q:'雲の正体として正しいものはどれ？',ok:['空気中の水蒸気が冷えてできた、とても小さな水や氷のつぶの集まり'],ng:['目に見えない水蒸気そのものが集まったもの','地面から舞い上がったすなぼこりの集まり','空気が冷えて白い色に変わったもの'],ex:'水蒸気は目に見えません。見えている雲は、水蒸気が冷えて変化した小さな水や氷のつぶ（ぎょう結）です。'},
+{id:'a2',q:'空気中にふくむことのできる水蒸気の最大量を何といいますか？',ok:['飽和水蒸気量'],ng:['湿度','降水量','気圧'],ex:'飽和水蒸気量は気温が高いほど大きくなります。'},
+{id:'a3',q:'飽和水蒸気量は、気温が高くなるとどうなりますか？',ok:['大きくなる'],ng:['小さくなる','変わらない','0になる'],ex:'あたたかい空気ほど、たくさんの水蒸気をふくむことができます。'},
+{id:'a4',q:'湿度を測る道具は何ですか？',ok:['乾湿計'],ng:['雨量計','気圧計','風向計'],ex:'乾湿計は、乾いたままの「乾球」と、ぬれたガーゼを巻いた「湿球」の2本の温度計でできています。'},
+{id:'a5',q:'乾湿計で、ぬれたガーゼを巻いた温度計（湿球）の方が低い温度になるのはなぜ？',ok:['ガーゼの水が蒸発するとき、まわりの熱をうばうから'],ng:['水はいつも空気より冷たいものだから','ガーゼが日光をさえぎっているから','ぬれた温度計は目盛りがずれるから'],ex:'蒸発のときにうばわれる熱を「気化熱」といいます。お風呂上がりに体がひんやりするのと同じしくみです。'},
+{id:'a6',q:'乾球と湿球の温度がほとんど同じとき、空気はどんな状態？',ok:['湿度が高く、しめっている'],ng:['湿度が低く、乾いている','気温がとても高い','気圧がとても低い'],ex:'しめった空気では水が蒸発しにくく、湿球が冷えないので差が小さくなります。差が大きいほど乾いています。'},
+{id:'a7',q:'上昇気流（空気が上に向かう流れ）が生まれる場面を【すべて】選びなさい。',ok:['日光で地面があたためられ、すぐ上の空気もあたたまったとき','風が山にぶつかり、山はだに沿って空気がのぼるとき','重い冷たい空気が、あたたかい空気の下に入りこんだとき','あたたかい空気が、冷たい空気の上にはい上がるとき'],ng:['夜に地面が冷えて、空気がしずんでいくとき','上空で冷えた空気が、地面に向かっておりてくるとき'],ex:'空気が「のぼる」場面だけが正解。しずむ・おりてくる動きは下降気流です。'},
+{id:'a8',star:1,q:'空の最も高いところ（上層）にできる雲を【すべて】選びなさい。',ok:['巻雲','巻積雲','巻層雲'],ng:['積乱雲','高積雲','層雲'],ex:'上層雲は「巻」がつく3つ。積乱雲の上の「かなとこ雲」は上層まで届くけれど、積乱雲は「たてにのびる雲」の仲間です。'},
+{id:'a9',q:'たてにのびるようにできる雲を【すべて】選びなさい。',ok:['積雲','積乱雲'],ng:['乱層雲','巻層雲','高層雲'],ex:'積雲（わた雲）がたてに成長したものが積乱雲（入道雲）です。'},
+{id:'a10',q:'「入道雲」とよばれる雲は？',ok:['積乱雲'],ng:['積雲','乱層雲','巻層雲'],ex:'積乱雲＝入道雲。かみなり雲ともいいます。'},
+{id:'a11',q:'「わた雲」とよばれる雲は？',ok:['積雲'],ng:['積乱雲','巻積雲','層積雲'],ex:'白いわたのかたまりのような雲が積雲です。'},
+{id:'a12',q:'「雨雲」とよばれる雲は？',ok:['乱層雲'],ng:['積乱雲','層雲','高層雲'],ex:'乱層雲は空全体をおおい、しとしとと長く雨や雪をふらせます。'},
+{id:'a13',q:'「うろこ雲」「いわし雲」とよばれる雲は？',ok:['巻積雲'],ng:['高積雲','巻雲','層積雲'],ex:'魚のうろこのような白い雲。「ひつじ雲」の高積雲とまちがえやすいので注意。'},
+{id:'a14',q:'「ひつじ雲」とよばれる雲は？',ok:['高積雲'],ng:['巻積雲','高層雲','積雲'],ex:'高積雲は中層にできる、まだらな白い雲で灰色のかげがあります。'},
+{id:'a15',q:'太陽や月の「かさ」の原因になる雲は？',ok:['巻層雲'],ng:['積乱雲','積雲','乱層雲'],ex:'巻層雲はうすい絹のような雲で「うす雲」ともよばれます。'},
+{id:'a16',q:'強い雨を短時間・せまい範囲にふらせることが多い雲は？',ok:['積乱雲'],ng:['巻雲','乱層雲','積雲'],ex:'にわか雨・雷雨は積乱雲。落雷をともなうこともあります。'},
+{id:'a17',q:'弱い雨を長時間・広い範囲にふらせることが多い雲は？',ok:['乱層雲'],ng:['層雲','巻雲','巻層雲'],ex:'「長く・しとしと」は乱層雲、「短く・強く」は積乱雲、とセットで覚えよう。'},
+{id:'a18',q:'しとしと雨を長くふらせる乱層雲は、どのようにしてできる？',ok:['あたたかい空気が冷たい空気の上を、時間をかけてゆっくりのぼってできる'],ng:['冷たい空気にあたたかい空気が一気に持ち上げられてできる','地面の近くで冷えた空気がそのまま横に広がってできる','上空の空気が下にしずんでできる'],ex:'キーワードは「ゆっくり」。だから雨もおだやかに長くふります。'},
+{id:'a19',q:'夏の夕立をふらせる積乱雲は、どのようにしてできる？',ok:['冷たい空気があたたかい空気の下に入りこみ、あたたかい空気が一気に持ち上げられてできる'],ng:['あたたかい空気が冷たい空気の上をゆっくりのぼってできる','上空の空気が地面に向かっておりてきてできる','風がまったくない日に、空気がとどまってできる'],ex:'キーワードは「入りこむ」「一気に」。強い上昇気流で、たてに大きく育ちます。'},
+{id:'a20',q:'上層雲ができるのは、およそ何mより高いところですか？',ok:['7000m'],ng:['2000m','600m','13000m'],ex:'下層雲は2000mより下、中層雲は2000〜7000m、上層雲は7000mより上。'},
+{id:'a21',q:'積乱雲の雲の頂上は、高いときで高度何mをこえることがありますか？',ok:['13000m'],ng:['2000m','7000m','3776m'],ex:'雲の底は地上付近（下層雲の高さ）なのに、頂上は上層雲の高さまで達します。'},
+{id:'a22',star:1,q:'空気が上空にのぼると、まわりからおされる力（気圧）と空気の体積はどうなる？',ok:['気圧は小さくなり、体積は大きくなる（ふくらむ）'],ng:['気圧は小さくなり、体積も小さくなる','気圧は大きくなり、体積は小さくなる','気圧も体積も変わらない'],ex:'上空ほど上にある空気が少ないので気圧が小さく、空気はふくらみます（膨張）。'},
+{id:'a23',star:1,q:'上空でふくらんだ空気の温度はどうなる？',ok:['ふくらむのにエネルギーを使うので、温度が下がる'],ng:['ふくらむと熱が生まれるので、温度が上がる','太陽に近づくので、温度が上がる','ふくらんでも温度は変わらない'],ex:'上空には空気をあたためるものがないので、自分の熱を使ってふくらみ、温度が下がります。これが雲のできるきっかけです。'},
+{id:'a24',star:1,q:'空気中の水蒸気が冷えて水滴になることを何といいますか？',ok:['ぎょう結（凝結）'],ng:['上昇','蒸発','ゆう解'],ex:'水蒸気（気体）→水滴（液体）の変化がぎょう結。「上昇」は空気の動きなので別物です。'},
+{id:'a25',q:'次のうち、雲がいちばんできやすいのはどれ？',ok:['しめった空気が上空へのぼり、気圧が下がったとき'],ng:['しめった空気が地面の近くでとどまっているとき','とても乾いた空気が上空へのぼったとき','しめった空気が上空からおりてきたとき'],ex:'水蒸気がある＋のぼって気圧が下がる→ふくらむ→冷える→ぎょう結、の流れです。'},
+{id:'a26',q:'しめった空気が上空で雲をつくるとき、乾いた空気よりも温度が下がりにくいのはなぜ？',ok:['水蒸気が水に変わるときに熱を出すから'],ng:['水蒸気が水に変わるときに熱をうばうから','しめった空気は重いから','しめった空気は太陽の熱を集めるから'],ex:'蒸発するときは熱をうばい、ぎょう結するときは熱を出します。出した熱の分だけ冷えにくくなります。'},
+{id:'a27',q:'空気が乾いているとき、湿球温度計の示度はどうなりますか？',ok:['もっと低くなる'],ng:['もっと高くなる','乾球と同じになる','変わらない'],ex:'乾いていると水がたくさん蒸発し、多くの熱をうばうので湿球はより低くなります。'},
+{id:'a28',q:'乱層雲ができる高さはおよそどのくらい？',ok:['600m〜7000m'],ng:['7000m以上だけ','2000m以下だけ','13000m以上'],ex:'乱層雲は低いところから中層までの広い高さにできます。'}
+];
+const Q2=[
+{id:'b1',star:1,q:'降った雨の量を何といいますか？',ok:['雨量'],ng:['気圧','循環','湿度'],ex:'雨量（降水量ともいう）は、たまった雨の深さをmm（ミリメートル）で表します。'},
+{id:'b2',star:1,q:'雨量を測るための道具は？',ok:['雨量計'],ng:['雨水計','乾湿計','気圧計'],ex:'「雨水計」ではなく「雨量計」。円筒形の雨量計に雨を受け、雨量ますに移して目盛りを読みます。'},
+{id:'b3',q:'雨量は何という単位で表しますか？',ok:['mm（ミリメートル）'],ng:['hPa（ヘクトパスカル）','%（パーセント）','℃（度）'],ex:'雨が地面にたまった状態の「深さ」を測ります。'},
+{id:'b4',q:'転倒ます型雨量計のしくみとして正しいのは？',ok:['一定量の雨水がたまると反対側に傾いて水を出し、その回数を数える'],ng:['たまった水の重さを量る','雨つぶの大きさを数える','雨がふった時間を測る'],ex:'ますが「転倒」した回数×一定量で雨量がわかります。'},
+{id:'b5',q:'ふつうの雨粒の大きさ（直径）はどのくらい？',ok:['1〜3mm'],ng:['0.01mm以下','10〜20mm','5〜10cm'],ex:'激しい雨のときは3〜5mmにもなります。'},
+{id:'b6',q:'大きくなった雨粒（1mmより大きい）はどんな形？',ok:['上下方向につぶれたまんじゅうのような形'],ng:['なみだのような形','完全な球形','細長い棒の形'],ex:'1mmくらいの小さな粒は球形、それより大きいと空気におされてつぶれます。'},
+{id:'b7',q:'水がすがたを変えながら海と陸と空の間をめぐることを、水の何という？',ok:['循環'],ng:['蒸発','ぎょう結','気圧'],ex:'海は地球の表面積の約7割をしめ、常に大量の水が蒸発しています。'},
+{id:'b8',q:'空気の重さによる圧力を何といいますか？',ok:['気圧'],ng:['雨量','湿度','風力'],ex:'単位はhPa（ヘクトパスカル）。1気圧は約1013hPaです。'},
+{id:'b9',q:'1気圧はおよそ何hPa？',ok:['1013hPa'],ng:['100hPa','760hPa','10000hPa'],ex:'海面の高さで空気がおす力の平均が1気圧＝約1013hPa。'},
+{id:'b10',q:'風はどこからどこへ向かってふきますか？',ok:['気圧の高いところから低いところへ'],ng:['気圧の低いところから高いところへ','気温の低いところから高いところへ必ずふく','海から陸へいつもふく'],ex:'高い方から低い方へ。これが海陸風・季節風の基本です。'},
+{id:'b11',q:'「高気圧」とはどんなところ？',ok:['まわりとくらべて気圧が高いところ'],ng:['まわりとくらべて気圧が低いところ','標高が高い山の上','気温がまわりより高いところ'],ex:'1013hPaのような決まった数とくらべるのではなく、「まわり」とくらべて決めます。'},
+{id:'b12',q:'高気圧の中心付近の空気の動きとして正しいものは？（日本付近）',ok:['空気がおりてきて、地面近くでは時計回りにふき出す'],ng:['空気がのぼっていき、まわりから反時計回りにふきこむ','空気がおりてきて、まわりからふきこむ','空気がのぼっていき、時計回りにふき出す'],ex:'高気圧＝下降気流・ふき出す・時計回り・晴れ。低気圧はすべて反対です。'},
+{id:'b13',q:'高気圧におおわれた日の天気は？',ok:['晴れることが多い'],ng:['雨がふることが多い','雪がふることが多い','かみなりが起きやすい'],ex:'空気がおりてくるので湿度が下がり、雲ができにくいからです。'},
+{id:'b14',q:'低気圧の近くで天気がくずれやすいのはなぜ？',ok:['空気がのぼって上空で冷え、雲ができやすいから'],ng:['空気がおりてきてあたたまるから','風がまわりへふき出していくから','空気が地面におしつけられるから'],ex:'低気圧＝上昇気流・ふきこむ・反時計回り・くもりや雨。'},
+{id:'b15',q:'陸と海のあたたまり方・冷え方を正しく表したものは？',ok:['陸のほうが、あたたまりやすく冷えやすい'],ng:['海のほうが、あたたまりやすく冷えやすい','陸のほうが、あたたまりにくく冷えにくい','陸と海で同じ'],ex:'水は温度が変わりにくい性質があります。だから海はあたたまりにくく、冷えにくいのです。'},
+{id:'b16',q:'よく晴れた日の昼、海岸でふく風は？',ok:['海から陸へふく「海風」'],ng:['陸から海へふく「陸風」','海から陸へふく「陸風」','陸から海へふく「海風」'],ex:'昼は陸があたたまって空気がのぼり、陸の気圧が低くなるので、海から陸へふきます。'},
+{id:'b17',q:'夜に陸から海へ風がふくのはなぜ？',ok:['陸が先に冷えて空気がしずみ、陸の気圧が高くなるから'],ng:['陸があたたまって空気がのぼり、陸の気圧が低くなるから','海の空気がしずんで、海の気圧が高くなるから','月の引力に空気が引っぱられるから'],ex:'夜は陸が早く冷える→陸の気圧が高くなる→陸から海へ（陸風）。'},
+{id:'b18',q:'「なぎ」の説明として正しいものは？',ok:['海風と陸風が入れかわる朝と夕方に、風が弱まること'],ng:['昼に海風がいちばん強くふくこと','夜に陸風がいちばん強くふくこと','1日に1回だけ、昼に風がやむこと'],ex:'朝なぎ・夕なぎの1日2回です。'},
+{id:'b19',q:'日本で冬と夏にふく季節風の向きの組み合わせは？',ok:['冬：北西から　夏：南東から'],ng:['冬：南東から　夏：北西から','冬：南西から　夏：北東から','冬：北東から　夏：南西から'],ex:'冬は大陸（北西）が冷えて気圧が高くなり、夏は大陸があたたまって太平洋（南東）から風がふきます。'},
+{id:'b20',q:'冬の日本の天気のようすで正しいものは？',ok:['日本海側は雪の日が多く、太平洋側は乾いた晴れの日が多い'],ng:['日本海側は晴れの日が多く、太平洋側は雪の日が多い','どちらも雪の日が多い','どちらも晴れてあたたかい日が多い'],ex:'日本海をわたって水蒸気をふくんだ風が山脈にぶつかり、日本海側に雪をふらせます。山をこえると乾いた風になります。'},
+{id:'b21',q:'冬の季節風がふくとき、高気圧は日本から見てどの方角にある？',ok:['北西'],ng:['北東','南東','南西'],ex:'風は高気圧からふき出すので、北西の風なら高気圧は北西（大陸）側です。'},
+{id:'b22',star:1,q:'同じ体積の空気なら、冷たい空気は暖かい空気よりも（　）い。',ok:['重'],ng:['軽','低','高'],ex:'冷たい空気はちぢんで密度が大きい＝重い。だから下へ移動します。'},
+{id:'b23',q:'同じ光を当てた砂と水。先に温度が上がるのはどっち？',ok:['砂'],ng:['水','どちらも同じ'],ex:'砂＝陸、水＝海のモデル。陸のほうがあたたまりやすいのと同じです。'},
+{id:'b24',q:'砂（陸のモデル）と水（海のモデル）に光を当てている間、間に立てた線香のけむり（下の方）はどちらへ動く？',ok:['砂の方へ動く'],ng:['水の方へ動く','真上にだけ動く','動かない'],ex:'砂の上の空気があたたまってのぼり、そこへ水の方から空気が流れこみます。昼の「海風」と同じです。'},
+{id:'b25',q:'光を消してしばらくたつと、線香のけむり（下の方）はどちらへ動く？',ok:['水の方へ動く'],ng:['砂の方へ動く','真上にだけ動く','動かない'],ex:'砂が先に冷める→水の方があたたかく空気がのぼる→砂から水へ。夜の「陸風」と同じです。'},
+{id:'b26',q:'冬の北西の季節風がもたらすことを【すべて】選びなさい。',ok:['日本海側に多くの雪をふらせる','山をこえた太平洋側では乾いた風になり、晴れの日が多くなる'],ng:['太平洋側にむし暑い日が続く','日本海側は乾いた晴れの日が続く'],ex:'山脈の手前（日本海側）で雪、こえた先（太平洋側）は乾いた晴れ。'},
+{id:'b27',q:'海陸風が起こるおもな原因は？',ok:['陸と海とで温まり方や冷え方がちがうから'],ng:['月の引力で海がゆれるから','地球が自転しているから','川の水が海へ流れこむから'],ex:'季節風も同じしくみで、大陸と海洋の温度差によって起こります。'}
+];
+const QX=[ // 入試チャレンジ：オリジナルの類似問題
+{id:'x1',q:'夏の晴れた午後に雷雨が起こりやすいのはなぜ？',ok:['地面近くの空気だけが強くあたためられ、上空との気温差が大きくなるから'],ng:['上空の空気が太陽であたためられ、地面近くとの気温差が小さくなるから','午後は気圧が上がり、空気がおしつけられるから','夏は空気がまったく動かないから'],ex:'空気は熱を伝えにくいので、地面の熱は上空まで届きません。上下の気温差が大きいほど、空気はのぼりやすくなります。'},
+{id:'x2',q:'上空に強い寒気（とても冷たい空気）が入ってくると、大気はどうなりやすい？',ok:['上空だけが冷えて上下の気温差が大きくなり、不安定になる'],ng:['地面近くも同じように冷えて、安定になる','上空があたたまって、安定になる','気温差は変わらないので、何も変わらない'],ex:'地面近くの空気は、上空ほどは冷えません。上だけ冷えると、下のあたたかい空気がのぼりやすくなります。'},
+{id:'x3',q:'よく晴れた冬の明け方、地面近くの空気が冷えきっているとき、大気はどうなりやすい？',ok:['上下の気温差が小さくなり、安定しやすい'],ng:['上下の気温差が大きくなり、不安定になりやすい','雷雨がとても起こりやすい','上昇気流が強くなる'],ex:'下が冷たく重い空気なので、のぼろうとする空気がありません。だから明け方は雷雨になりにくいのです。'},
+{id:'x4',q:'「大気の状態が不安定」とは、どんな状態のこと？',ok:['あたたかい空気が自然にのぼりやすい状態'],ng:['空気がまったく動かない状態','風向きが毎日変わる状態','気圧が1013hPaより低い状態'],ex:'のぼった空気が、まわりよりあたたかいままだと、どんどんのぼって雲が発達します。'},
+{id:'x5',q:'黒っぽい土を入れたトレーと、水を入れたトレーを日なたに30分置いた。表面の温度が高いのは？',ok:['土'],ng:['水','どちらも同じ'],ex:'土（陸）はあたたまりやすく、水（海）はあたたまりにくい性質があります。'},
+{id:'x6',q:'問題5のトレーの間に線香を立てた。日なたに置いている間、けむり（下の方）はどちらへ流れる？',ok:['土の方へ流れる'],ng:['水の方へ流れる','まっすぐ上にだけのぼる'],ex:'土の上の空気があたたまってのぼるので、気圧が低くなり、水の方から空気が流れこみます。'},
+{id:'x7',q:'問題5のトレーを夕方日かげに移すと、しばらくして、けむり（下の方）はどちらへ流れる？',ok:['水の方へ流れる'],ng:['土の方へ流れる','まっすぐ上にだけのぼる'],ex:'土の方が先に冷えて気圧が高くなり、土から水へ空気が流れます。夜の陸風と同じしくみです。'},
+{id:'x8',q:'ある海辺の町で、昼すぎに風が海からふいてきた。このとき気圧が低いのはどちら？',ok:['陸の上'],ng:['海の上','どちらも同じ'],ex:'風は気圧の高い方から低い方へふきます。海からふくなら、低いのは陸です。'},
+{id:'x9',q:'冬、大陸の上と日本の東の海の上をくらべたとき、正しい組み合わせは？',ok:['大陸の上の方が気圧が高く、気温は低い。風は大陸から海へふく'],ng:['大陸の上の方が気圧が低く、気温も低い。風は海から大陸へふく','大陸の上の方が気圧が高く、気温も高い。風は大陸から海へふく','大陸の上の方が気圧が低く、気温は高い。風は海から大陸へふく'],ex:'冬の大陸は強く冷え、重い空気がたまって気圧が高くなります。そこから日本へ北西の季節風がふきます。'}
+];
+// 空気のかたまりの問題（毎回数値が変わる）。かたまりは100mのぼるごとに1℃下がるとする
+function genBalloon(){
+ const type=ri(0,2),t0=ri(14,32);
+ if(type===0){const H=[500,1000,1500,2000][ri(0,3)],t=Math.max(t0,H/100+3),v=t-H/100;
+  const c=[(t+H/100)+'℃',(v+5)+'℃',(v-1)+'℃',(v+2)+'℃'].filter(x=>x!==v+'℃');
+  return{id:'bal',fig:'bal',fd:{t0:t,H},q:`地面で${t}℃の空気のかたまりを、${H}mの高さまで持ち上げた。かたまりの温度は何℃？（100mのぼるごとに1℃下がる）`,ok:[v+'℃'],ng:shuf(c).slice(0,3),ex:`${H}mは100mの${H/100}倍なので ${H/100}℃下がります。${t}−${H/100}＝${v}℃。`}}
+ const d=[4,5,6,7,8,10,12,13,14,15][ri(0,9)],t1=t0-d,p=t0-10;
+ if(type===1){const ok=p>t1?'自然にのぼっていく':p<t1?'自然にしずんでいく':'その場にとどまる';
+  return{id:'bal',fig:'bal',fd:{t0,t1},q:`地面の気温が${t0}℃、高さ1000mの気温が${t1}℃の日。地面の空気のかたまりを1000mまで持ち上げて手をはなすと、かたまりはどうなる？`,ok:[ok],ng:['自然にのぼっていく','自然にしずんでいく','その場にとどまる'].filter(x=>x!==ok),ex:`かたまりは1000mで ${t0}−10＝${p}℃。まわりは${t1}℃なので、かたまりの方が${p>t1?'あたたかく軽い→のぼる':p<t1?'冷たく重い→しずむ':'同じ温度→とどまる'}。`}}
+ const ok=d>10?'不安定':d<10?'安定':'どちらでもない（ちょうど境目）';
+ return{id:'bal',fig:'bal',fd:{t0,t1},q:`地面${t0}℃、高さ1000mで${t1}℃の日。この日の大気は「安定」「不安定」のどちら？（かたまりは100mごとに1℃下がる）`,ok:[ok],ng:['安定','不安定','どちらでもない（ちょうど境目）'].filter(x=>x!==ok),ex:`地面と1000mの気温差は${d}℃。かたまりは1000mで10℃下がるので、気温差が10℃より大きいとかたまりはまわりよりあたたかく、のぼりやすい＝不安定。`}
+}
+const ALL=[...Q1,...Q2,...QX];
+const BYID=Object.fromEntries(ALL.map(q=>[q.id,q]));
+
+// 湿度表乾球16〜23℃、差1〜5℃
+const H={23:[91,83,75,67,59],22:[91,82,74,66,58],21:[91,82,73,65,57],20:[90,81,72,64,56],19:[90,81,72,63,54],18:[90,80,71,62,53],17:[90,80,70,61,51],16:[89,79,69,59,50]};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function genHum(){
+  const t=ri(16,23),d=ri(1,5),v=H[t][d-1],type=ri(0,2);
+  const uniq=(ok,c)=>[...new Set(c.filter(x=>x!==ok))].slice(0,3);
+  if(type===0){const c=[...H[t].map(x=>x+'%'),(H[t+1]||H[t-1])[d-1]+'%'];
+    return{id:'hum',fig:'hum',q:`乾球温度計が${t}℃、湿球温度計が${t-d}℃を示しています。湿度は何％？`,ok:[v+'%'],ng:uniq(v+'%',shuf(c)),ex:`差は ${t}−${t-d}＝${d}℃。乾球${t}℃の行と差${d}℃の列が交わる数 → ${v}%。`}}
+  if(type===1){const c=[(t+d)+'℃',d+'℃',(t-d-1)+'℃',(t-d+1)+'℃'];
+    return{id:'hum',fig:'hum',q:`乾球温度計が${t}℃で、湿度が${v}%でした。湿球温度計は何℃を示している？`,ok:[(t-d)+'℃'],ng:uniq((t-d)+'℃',c),ex:`乾球${t}℃の行で${v}%をさがすと差は${d}℃。湿球は乾球より「低い」ので ${t}−${d}＝${t-d}℃（足さないよう注意！）。`}}
+  let t3=t;while(t3===t)t3=ri(16,23);
+  const v2=H[t3][d-1];
+  const c=[v+'%',...H[t3].map(x=>x+'%')];
+  return{id:'hum',fig:'hum',q:`乾球${t}℃、差${d}℃のとき湿度は${v}%。乾球と湿球の差は同じ${d}℃のまま、気温が${t3}℃の日の湿度は何％？`,ok:[v2+'%'],ng:uniq(v2+'%',shuf(c)),ex:`乾球${t3}℃の行と差${d}℃の列 → ${v2}%。差が同じでも気温がちがえば湿度は変わります。`}
+}
+
+const STAGES=[
+ {key:'s1',name:'雲と雨1',sub:'雲のでき方・雲の種類・乾湿計',boss:'らんそう雲',col:['#c9b6ff','#7a52e0'],bg:['#7fd1ff','#d4c2ff'],acc:'drop',sky:'day',pool:()=>shuf(Q1).slice(0,10)},
+ {key:'s2',name:'雲と雨2',sub:'雨量・気圧・海陸風・季節風',boss:'きあつ大王',col:['#8af5d6','#0fa37f'],bg:['#ffbe6b','#ff6fa5'],acc:'crown',sky:'sunset',pool:()=>shuf(Q2).slice(0,10)},
+ {key:'hum',name:'湿度表チャレンジ',sub:'表の読みとり計算（毎回ちがう問題）',boss:'しつど魔人',col:['#8fe8ff','#2b7fe0'],bg:['#b8f7cf','#62c6ec'],acc:'horn',sky:'rainbow',pool:()=>Array.from({length:8},genHum)},
+ {key:'kako',name:'入試チャレンジ',sub:'入試レベルの類似問題（数値が毎回変わる）',boss:'にゅうどう雲キング',col:['#ffe07a','#ff8a3d'],bg:['#232a78','#8a4fe0'],acc:'crown',sky:'night',pool:()=>[...Array.from({length:4},genBalloon),...shuf(QX)]},
+ {key:'mix',name:'総まとめ',sub:'全範囲からランダム15問',boss:'かみなり将軍',col:['#ffa8dc','#e0408f'],bg:['#151a45','#4a2a8a'],acc:'bolt',sky:'storm',pool:()=>shuf([...Q1,...Q2,genHum(),genHum()]).slice(0,15)},
+ {key:'rev',name:'にがて復習',sub:'まちがえた問題だけ',boss:'にがて雲',col:['#ffc2a8','#f0605a'],bg:['#ffe38a','#ffb07a'],acc:'band',sky:'day',pool:()=>shuf(miss().map(id=>id==='hum'?genHum():id==='bal'?genBalloon():BYID[id]).filter(Boolean))}
+];
+
+// ---------- 保存（この端末のブラウザだけ） ----------
+const LS={get(k,d){try{const v=localStorage.getItem('kumo_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('kumo_'+k,JSON.stringify(v))}catch(e){}}};
+const miss=()=>LS.get('miss',ALL.filter(q=>q.star).map(q=>q.id));
+const setMiss=a=>LS.set('miss',[...new Set(a)]);
+const TITLES=['きりさめ見習い','にわか雨ハンター','わた雲ナイト','うろこ雲マスター','気圧の賢者','積乱雲マスター','天気の大博士'];
+
+// ---------- アイテム・コイン・ガチャ ----------
+const ITEMS=[
+ {k:'glass',n:'くもりメガネ',ch:'眼',r:0,col:'#4aa8f0',d:'まちがいの選択肢を1つ消す（4択→3択）'},
+ {k:'drink',n:'おひさまドリンク',ch:'薬',r:0,col:'#ff6b7a',d:'ハートを1つ回復（最大5こ）'},
+ {k:'bulb',n:'ひらめき電球',ch:'灯',r:0,col:'#e8a400',d:'ヒント（答えをかくした解説）が見られる'},
+ {k:'fan',n:'かぜの扇',ch:'扇',r:1,col:'#1fae6a',d:'まちがいを吹きとばして2択にする'},
+ {k:'charm',n:'にじのお守り',ch:'守',r:1,col:'#9b6bff',d:'次にまちがえてもハートが減らない'},
+ {k:'hammer',n:'かみなりハンマー',ch:'槌',r:1,col:'#ff8a3d',d:'この問題に正解するとスコアとコインが2倍'},
+ {k:'pass',n:'ワープ雲',ch:'跳',r:1,col:'#6a8fb0',d:'この問題をパス（ハートもコンボも減らない）'},
+ {k:'scope',n:'こたえ望遠鏡',ch:'鏡',r:2,col:'#e2463f',d:'正解の選択肢が光って見える'},
+ {k:'sun',n:'太陽のめぐみ',ch:'陽',r:2,col:'#f0a000',d:'ハート全回復（3こ以上なら+1）＋お守りの効果'}
+];
+const RAR=['ノーマル','レア','スーパーレア'];
+const ITM=Object.fromEntries(ITEMS.map(i=>[i.k,i]));
+const ico=i=>`<span class="ico" style="background:${i.col}">${i.ch}</span>`;
+const coins=()=>LS.get('coins',100); // はじめてボーナス100コイン
+const addCoins=n=>{LS.set('coins',Math.max(0,coins()+n));drawCoins()};
+const inv=()=>LS.get('inv',{});
+const addItem=(k,n)=>{const v=inv();v[k]=Math.max(0,(v[k]||0)+n);LS.set('inv',v)};
+const MAXH=5;
+
+const $=id=>document.getElementById(id);
+let toastT=0;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+function drawCoins(){$('coins').textContent=coins()}
+function drawDex(){const v=inv();
+ $('dex').innerHTML=ITEMS.map(i=>v[i.k]!==undefined?`<div>${ico(i)}<span><b>${i.n}</b> ×${v[i.k]}<br>${RAR[i.r]}</span></div>`:`<div class="no"><span class="ico" style="background:#8895ad">？</span><span>？？？<br>${RAR[i.r]}</span></div>`).join('')}
+function roll(minR){const x=Math.random()*100;let r=x<8?2:x<40?1:0;if(r<minR)r=minR;const p=ITEMS.filter(i=>i.r===r);return p[ri(0,p.length-1)]}
+function gacha(n){
+ const cost=n===1?50:450;if(coins()<cost){toast(`コインが足りないよ（あと${cost-coins()}）`);return}
+ addCoins(-cost);const res=Array.from({length:n},()=>roll(0));
+ if(n===10&&!res.some(i=>i.r===2))res[9]=roll(2);
+ res.forEach(i=>addItem(i.k,1));
+ const best=Math.max(...res.map(i=>i.r));
+ const capCol=['#4aa8f0','#9b6bff','#ffc83d'][best];
+ $('gstage').innerHTML=`<p style="font-weight:800;font-size:18px;margin:0 0 6px">ガチャガチャ…</p><svg class="cap" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="${capCol}"/><path d="M10 50a40 40 0 0 0 80 0z" fill="#fff" opacity=".85"/><rect x="10" y="47" width="80" height="6" fill="#0003"/><ellipse cx="36" cy="30" rx="10" ry="6" fill="#fff" opacity=".6"/></svg>`;
+ $('gclose').classList.add('hide');$('gmodal').classList.remove('hide');beep(1);
+ const reveal=()=>{
+  $('gstage').innerHTML=`<p style="font-weight:800;font-size:20px;margin:0">${best===2?'スーパーレアが出た！':best===1?'レアが出た！':'ゲット！'}</p><div class="pulls">${res.map((i,j)=>`<div class="pull r${i.r}" style="animation-delay:${j*60}ms">${ico(i)}<b>${i.n}</b><small>${RAR[i.r]}</small><span>${i.d}</span></div>`).join('')}</div>`;
+  $('gclose').classList.remove('hide');if(best===2)beep(1);drawDex();
+ };
+ matchMedia('(prefers-reduced-motion:reduce)').matches?reveal():setTimeout(reveal,1100);
+}
+let sound=LS.get('snd',true),actx=null;
+function beep(ok){if(!sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';const t=actx.currentTime;
+ o.frequency.setValueAtTime(ok?660:220,t);o.frequency.linearRampToValueAtTime(ok?990:150,t+.18);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.3)}catch(e){}}
+function drawSnd(){$('snd').textContent=sound?'音 ON':'音 OFF'}
+
+function drawLv(){const xp=LS.get('xp',0),lv=Math.min(TITLES.length-1,Math.floor(xp/300));
+ $('lvname').textContent=`Lv.${lv+1} ${TITLES[lv]}`;$('xpfill').style.width=(lv===TITLES.length-1?100:(xp%300)/3)+'%'}
+
+function drawHome(){
+ const best=LS.get('best',{}),m=miss().length;
+ $('stages').innerHTML=STAGES.map(s=>{const b=best[s.key]||{s:0,st:0};
+  const extra=s.key==='rev'?`<span class="tag">${m}問</span>`:'';
+  return `<button class="stage" style="--a:${s.bg[1]}" data-k="${s.key}" ${s.key==='rev'&&!m?'disabled style="opacity:.5"':''}><svg class="mini" viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'')}</svg><strong>${s.name}</strong><span>${s.sub}</span>${extra}<span>ボス：${s.boss}　ハイスコア ${b.s}</span><div class="stars">${'★'.repeat(b.st)}<s>${'★'.repeat(3-b.st)}</s></div></button>`}).join('');
+ drawLv();drawCoins();drawDex();
+}
+
+// ---------- ボス絵 ----------
+function bossSVG(st,mood){
+ const [c1,c2]=st.col,id='bg_'+st.key,hurt=mood==='hurt',low=!hurt&&G&&G.st===st&&G.hp<40,dk='#2a1d4a';
+ const eyes=hurt?`<path d="M88 82l16 10M104 82l-16 10M136 82l16 10M152 82l-16 10" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`
+  :`<ellipse cx="96" cy="88" rx="13" ry="15" fill="#fff"/><ellipse cx="144" cy="88" rx="13" ry="15" fill="#fff"/><circle cx="98" cy="91" r="7" fill="${dk}"/><circle cx="146" cy="91" r="7" fill="${dk}"/><circle cx="101" cy="87" r="2.5" fill="#fff"/><circle cx="149" cy="87" r="2.5" fill="#fff"/>`
+   +(low?`<path d="M82 70l26-6M158 70l-26-6" stroke="${dk}" stroke-width="5" stroke-linecap="round"/><path d="M182 62q8 12 0 18q-8-6 0-18z" fill="#9fe0ff"/>`
+        :`<path d="M80 66l26 8M160 66l-26 8" stroke="${dk}" stroke-width="5" stroke-linecap="round"/>`);
+ const mouth=hurt?`<ellipse cx="120" cy="120" rx="10" ry="8" fill="${dk}"/>`:low?`<path d="M106 124q14-10 28 0" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`
+  :`<path d="M104 114q16 14 32 0z" fill="${dk}"/><path d="M110 115l4 6 4-6M122 115l4 6 4-6" fill="#fff"/>`;
+ const acc={
+  crown:`<path d="M92 40l6-28 16 18 6-22 6 22 16-18 6 28z" fill="#ffd23d" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="120" cy="32" r="4.5" fill="#ff4f6d"/><circle cx="102" cy="34" r="3.5" fill="#3ad1ff"/><circle cx="138" cy="34" r="3.5" fill="#3ad1ff"/>`,
+  horn:`<path d="M82 52l-18-34 30 22z M158 52l18-34-30 22z" fill="#fff4b8" stroke="#d6a400" stroke-width="3" stroke-linejoin="round"/>`,
+  bolt:`<path d="M30 40l-12 24h12l-8 24 22-32h-12l8-16z M210 40l-12 24h12l-8 24 22-32h-12l8-16z" fill="#ffe14d" stroke="#d69a00" stroke-width="2"/>`,
+  drop:`<path d="M120 4q12 18 0 26q-12-8 0-26z" fill="#6fd0ff" stroke="#fff" stroke-width="2"/>`,
+  band:`<path d="M74 58q46-22 92 0" stroke="#ff4f6d" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M166 58l18-8m-18 8l16 10" stroke="#ff4f6d" stroke-width="6" stroke-linecap="round"/>`}[st.acc]||'';
+ return `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="96" cy="50" r="160"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
+ <ellipse cx="120" cy="160" rx="78" ry="7" fill="#000" opacity=".22"/>
+ <g fill="${c2}" opacity=".9"><path d="M70 146q-4 10 0 14q4-4 0-14zM120 150q-4 10 0 14q4-4 0-14zM170 146q-4 10 0 14q4-4 0-14z"/></g>
+ <defs><g id="sh_${st.key}"><circle cx="70" cy="95" r="38"/><circle cx="170" cy="93" r="38"/><circle cx="118" cy="73" r="48"/><rect x="40" y="94" width="160" height="46" rx="23"/></g></defs><use href="#sh_${st.key}" fill="${c2}" stroke="${c2}" stroke-width="7"/><use href="#sh_${st.key}" fill="url(#${id})"/>
+ <path d="M58 92a26 26 0 0 1 30-28" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
+ <ellipse cx="78" cy="112" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/><ellipse cx="162" cy="112" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/>
+ ${acc}${eyes}${mouth}`;
+}
+function skySVG(t){
+ const hills=c=>`<path d="M0 260q80-50 160-10t160-20 80 10v70H0z" fill="${c}" opacity=".55"/><path d="M0 280q100-30 200 0t200-10v40H0z" fill="${c}"/>`;
+ const cl=(x,y,s)=>`<g fill="#fff" opacity=".75" transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="0" r="14"/><circle cx="16" cy="-6" r="18"/><circle cx="34" cy="2" r="12"/><rect x="-12" y="0" width="56" height="12" rx="6"/></g>`;
+ const stars=Array.from({length:26},(_,i)=>`<circle cx="${(i*97)%400}" cy="${(i*53)%190}" r="${1+i%3*.7}" fill="#fff" opacity="${.5+i%3*.2}"/>`).join('');
+ return {
+  day:`<circle cx="52" cy="48" r="26" fill="#fff59a"/><circle cx="52" cy="48" r="40" fill="#fff59a" opacity=".3"/>${cl(250,50,1)}${cl(320,120,.8)}${cl(40,150,.7)}${hills('#7fd88f')}`,
+  sunset:`<circle cx="320" cy="250" r="70" fill="#fff0a0" opacity=".8"/>${cl(60,60,1)}${cl(200,110,.8)}${hills('#9a5ad8')}`,
+  rainbow:`${['#ff6b6b','#ffa64d','#ffe14d','#5ed67a','#4ab6ff','#8a6bff'].map((c,i)=>`<path d="M-20 300a${220-i*14} ${220-i*14} 0 0 1 ${440-i*28} 0" transform="translate(${i*14} 0)" stroke="${c}" stroke-width="14" fill="none" opacity=".55"/>`).join('')}${cl(30,240,1)}${cl(330,236,1)}`,
+  night:`${stars}<circle cx="340" cy="50" r="24" fill="#fff6c8"/><circle cx="352" cy="42" r="22" fill="#2a2f80"/>${hills('#1a1f5a')}`,
+  storm:`${stars}<path d="M60 0l-20 60h18l-14 50 40-70h-20l16-40z" fill="#ffe14d" opacity=".35"/><path d="M340 20l-14 40h12l-10 34 28-48h-14l10-26z" fill="#ffe14d" opacity=".35"/>${hills('#2a1f5e')}`
+ }[t]||'';
+}
+$('rain').innerHTML=Array.from({length:26},(_,i)=>`<line x1="${(i*37)%100}" y1="${(i*53)%60}" x2="${(i*37)%100-2}" y2="${(i*53)%60+12}" stroke="#9fd0ff" stroke-width=".8"/>`).join('');
+
+// ---------- 図 ----------
+function figHTML(f,q){
+ if(f==='hum')return `<table><tr><th>乾球℃</th><th>差1</th><th>差2</th><th>差3</th><th>差4</th><th>差5</th></tr>${Object.keys(H).sort((a,b)=>b-a).map(t=>`<tr><th>${t}</th>${H[t].map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+ if(f==='bal'&&q){const {t0,t1,H}=q.fd,top=H?`${H}m`:'1000m',tl=t1===undefined?'?':`${t1}℃`;
+  return `<svg viewBox="0 0 320 170" style="color:var(--ink);max-width:420px"><rect x="0" y="150" width="320" height="20" fill="#9bd38a"/>
+  <line x1="40" y1="30" x2="300" y2="30" stroke="currentColor" stroke-dasharray="4 4" opacity=".5"/><text x="6" y="34" font-size="13" fill="currentColor">${top}</text><text x="6" y="146" font-size="13" fill="currentColor">地面</text>
+  ${t1===undefined?'':`<text x="70" y="24" font-size="14" fill="currentColor">まわりの気温 ${tl}</text>`}<text x="70" y="140" font-size="14" fill="currentColor">${t0}℃</text>
+  <line x1="230" y1="135" x2="230" y2="48" stroke="#e2463f" stroke-width="3"/><path d="M222 54l8-12 8 12z" fill="#e2463f"/>
+  <circle cx="230" cy="135" r="13" fill="#ffb3c7" stroke="#e2463f" stroke-width="2"/><text x="250" y="100" font-size="12" fill="#e2463f">空気の</text><text x="250" y="116" font-size="12" fill="#e2463f">かたまり</text></svg>`}
+ return '';
+}
+
+// ---------- バトル ----------
+let G=null;
+function start(key){
+ const st=STAGES.find(s=>s.key===key),qs=st.pool();
+ if(!qs.length)return;
+ G={st,qs,i:0,hearts:3,score:0,combo:0,maxc:0,right:0,wrong:[],hp:100,coin:0,shield:false};
+ $('home').classList.add('hide');$('result').classList.add('hide');$('battle').classList.remove('hide');
+ $('bossname').textContent=st.boss;$('boss').innerHTML=bossSVG(st,'');
+ $('arena').style.background=`linear-gradient(${st.bg[0]},${st.bg[1]})`;$('sky').innerHTML=skySVG(st.sky);
+ show();window.scrollTo(0,0);
+}
+function hud(){
+ $('hearts').innerHTML='♥'.repeat(G.hearts)+`<s>${'♥'.repeat(Math.max(0,3-G.hearts))}</s>`;
+ drawItems();
+ $('score').textContent=G.score;$('qcount').textContent=`${Math.min(G.i+1,G.qs.length)} / ${G.qs.length}`;
+ $('hpfill').style.width=Math.max(0,G.hp)+'%';$('combo').textContent=G.combo>=2?`${G.combo}コンボ！`:'';
+}
+function show(){
+ const q=G.qs[G.i];G.cur=q;G.sel=new Set();G.done=false;G.gone=new Set();G.double=false;G.hinted=false;G.scoped=false;
+ $('hint').innerHTML='';
+ G.opts=shuf([...q.ok.map(t=>({t,ok:1})),...q.ng.map(t=>({t,ok:0}))]);
+ G.multi=q.ok.length>1;
+ $('qn').innerHTML=`第${G.i+1}問 ${q.star?'<span class="star">★苦手</span>':''}`;
+ $('fig').innerHTML=figHTML(q.fig,q);$('q').textContent=q.q;
+ $('opts').innerHTML=G.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${'アイウエオカキク'[i]}</span><span></span></button>`).join('');
+ [...$('opts').children].forEach((b,i)=>b.lastChild.textContent=G.opts[i].t);
+ $('decide').classList.toggle('hide',!G.multi);$('decide').disabled=true;
+ $('fb').innerHTML='';$('next').classList.add('hide');hud();
+}
+// ---------- バトル中のアイテム ----------
+function drawItems(){
+ if(!G)return;const v=inv(),own=ITEMS.filter(i=>v[i.k]>0);
+ $('items').innerHTML=own.length?own.map(i=>`<button class="it" data-k="${i.k}" ${G.done?'disabled':''} title="${i.d}">${ico(i)}${i.n}<em>${v[i.k]}</em></button>`).join(''):'<span style="font-size:13px;color:var(--sub);padding:6px 2px">アイテムなし。コインをためてガチャを引こう！</span>';
+ $('buffs').textContent=[G.shield?'にじのお守り 発動中':'',G.double?'かみなりハンマー：この問題2倍':''].filter(Boolean).join('　／　');
+}
+function wrongLeft(){return G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok&&!G.gone.has(i))}
+function drawGone(){[...$('opts').children].forEach((b,i)=>{if(G.gone.has(i)){b.classList.add('gone');b.disabled=true;b.classList.remove('sel');G.sel.delete(i)}});$('decide').disabled=!G.sel.size}
+function maskEx(q){let t=q.ex;q.ok.forEach(a=>{[a,a.replace(/（.*?）/g,'')].forEach(s=>{if(s)t=t.split(s).join('○'.repeat(Math.min(s.length,4)))})});return t}
+function useItem(k){
+ if(!G||G.done||!(inv()[k]>0))return;
+ const it=ITM[k];let msg='';
+ if(k==='glass'||k==='fan'){const w=shuf(wrongLeft());
+  if(w.length<2){toast('これ以上は消せないよ');return}
+  const n=k==='glass'?1:w.length-1;w.slice(0,n).forEach(i=>G.gone.add(i));drawGone();
+  msg=k==='glass'?'まちがいを1つ消した！':'まちがいを吹きとばした！';}
+ else if(k==='drink'){if(G.hearts>=MAXH){toast('ハートはもう満タン！');return}G.hearts++;msg='ハートが1つ回復！'}
+ else if(k==='bulb'){if(G.hinted){toast('ヒントはもう出ているよ');return}G.hinted=true;
+  const h=document.createElement('div');h.className='hintbox';h.textContent='ヒント：'+maskEx(G.cur);$('hint').appendChild(h);msg='ひらめいた！'}
+ else if(k==='charm'){if(G.shield){toast('お守りはもう発動中だよ');return}G.shield=true;msg='にじのお守りが守ってくれる！'}
+ else if(k==='hammer'){if(G.double){toast('ハンマーはもう使っているよ');return}G.double=true;msg='正解すればスコアとコイン2倍！'}
+ else if(k==='scope'){if(G.scoped){toast('もう光っているよ');return}G.scoped=true;[...$('opts').children].forEach((b,i)=>{if(G.opts[i].ok)b.classList.add('glow')});msg='正解が光って見える！'}
+ else if(k==='sun'){G.hearts=G.hearts<3?3:Math.min(MAXH,G.hearts+1);G.shield=true;msg='ハート回復＆お守り発動！'}
+ else if(k==='pass'){addItem(k,-1);return passQ()}
+ addItem(k,-1);beep(1);toast(`${it.n}：${msg}`);hud();
+}
+function passQ(){
+ G.done=true;const q=G.cur;
+ [...$('opts').children].forEach((b,i)=>{b.disabled=true;b.classList.remove('sel');if(G.opts[i].ok)b.classList.add('ok')});
+ $('decide').classList.add('hide');G.hp-=100/G.qs.length;
+ $('fb').innerHTML='<div class="fb ok"><b>ワープ雲でパスした！（正解は緑）</b><span></span></div>';
+ $('fb').querySelector('span').textContent=q.ex;fx('beam');
+ const end=G.i>=G.qs.length-1;$('next').textContent=end?'けっかを見る':'つぎへ';$('next').classList.remove('hide');hud();
+}
+
+function pick(i){
+ if(G.done||G.gone.has(i))return;
+ if(G.multi){G.sel.has(i)?G.sel.delete(i):G.sel.add(i);
+  [...$('opts').children].forEach((b,j)=>b.classList.toggle('sel',G.sel.has(j)));$('decide').disabled=!G.sel.size;return}
+ G.sel=new Set([i]);judge();
+}
+function judge(){
+ G.done=true;const q=G.cur;
+ const good=G.opts.every((o,i)=>!!o.ok===G.sel.has(i));
+ [...$('opts').children].forEach((b,i)=>{b.disabled=true;b.classList.remove('sel');if(G.opts[i].ok)b.classList.add('ok');else if(G.sel.has(i))b.classList.add('ng')});
+ $('decide').classList.add('hide');
+ let m=miss();
+ if(good){G.combo++;G.maxc=Math.max(G.maxc,G.combo);G.right++;
+  const mult=Math.min(3,1+Math.floor(G.combo/3)*.5),dbl=G.double?2:1,pts=Math.round(100*mult)*dbl;G.score+=pts;
+  const c=(10+Math.min(10,(G.combo-1)*2))*dbl;G.coin+=c;addCoins(c);
+  G.hp-=100/G.qs.length;
+  if(G.st.key==='rev')m=m.filter(x=>x!==q.id);
+  $('fb').innerHTML=`<div class="fb ok"><b>せいかい！ +${pts}${mult>1?`（×${mult}）`:''}${dbl>1?' ハンマー2倍！':''}　コイン+${c}</b><span></span></div>`;
+  fx('beam');const bs=$('boss');bs.innerHTML=bossSVG(G.st,'hurt');bs.classList.remove('hit');void bs.offsetWidth;bs.classList.add('hit');
+  setTimeout(()=>{if(G)bs.innerHTML=bossSVG(G.st,'')},700);beep(1);
+ }else{G.combo=0;G.wrong.push(q);m.push(q.id);
+  let guard='';if(G.shield){G.shield=false;guard='（にじのお守りでハートは守られた！）'}else G.hearts--;
+  $('fb').innerHTML=`<div class="fb ng"><b>ざんねん… 正解：${q.ok.length>1?'緑のもの全部':'緑の選択肢'}${guard}</b><span></span></div>`;
+  fx('rain');beep(0);
+ }
+ setMiss(m);
+ $('fb').querySelector('span').textContent=q.ex;
+ const end=G.hearts<=0||G.i>=G.qs.length-1;
+ $('next').textContent=end?'けっかを見る':'つぎへ';$('next').classList.remove('hide');hud();
+}
+function fx(id){const e=$(id);e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+function next(){ if(G.hearts<=0||G.i>=G.qs.length-1)return finish(); G.i++;show();window.scrollTo({top:0,behavior:'smooth'}) }
+function finish(){
+ const n=G.qs.length,clear=G.hearts>0,acc=G.right/n;
+ const stars=!clear?0:acc===1?3:acc>=.8?2:1;
+ const bonus=clear?G.hearts*50:0;G.score+=bonus;
+ const cb=(clear?30:0)+(stars===3?50:0);G.coin+=cb;addCoins(cb);
+ const best=LS.get('best',{}),b=best[G.st.key]||{s:0,st:0};
+ best[G.st.key]={s:Math.max(b.s,G.score),st:Math.max(b.st,stars)};LS.set('best',best);
+ LS.set('xp',LS.get('xp',0)+G.right*10+(clear?30:0));
+ $('battle').classList.add('hide');$('result').classList.remove('hide');
+ $('rtitle').textContent=clear?`${G.st.boss}をたおした！`:'ゲームオーバー… もう一回！';
+ $('rscore').textContent=G.score;
+ $('rstars').innerHTML='★'.repeat(stars)+`<s style="color:var(--line);text-decoration:none">${'★'.repeat(3-stars)}</s>`;
+ $('rinfo').textContent=`${G.right}問正解 / 最大${G.maxc}コンボ${bonus?` / ハートボーナス+${bonus}`:''}${G.score>b.s?' / ハイスコア更新！':''} / コイン+${G.coin}${cb?`（クリアボーナス${cb}ふくむ）`:''}`;
+ $('rmiss').innerHTML=G.wrong.length?'<li style="list-style:none;margin-left:-1.2em;font-weight:700">まちがえた問題（にがて復習に入りました）</li>'+G.wrong.map(()=>'<li></li>').join(''):'';
+ [...$('rmiss').querySelectorAll('li:not([style])')].forEach((li,i)=>li.textContent=`${G.wrong[i].q.replace(/【すべて】選びなさい。/,'')} → ${G.wrong[i].ok.join('・')}`);
+ drawLv();
+}
+function goHome(){G=null;$('battle').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');drawHome()}
+
+$('stages').addEventListener('click',e=>{const b=e.target.closest('.stage');if(b&&!b.disabled)start(b.dataset.k)});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)pick(+b.dataset.i)});
+$('decide').addEventListener('click',judge);
+$('items').addEventListener('click',e=>{const b=e.target.closest('.it');if(b&&!b.disabled)useItem(b.dataset.k)});
+$('g1').addEventListener('click',()=>gacha(1));
+$('g10').addEventListener('click',()=>gacha(10));
+$('gclose').addEventListener('click',()=>{$('gmodal').classList.add('hide');drawHome()});
+$('next').addEventListener('click',next);
+$('quit').addEventListener('click',goHome);
+$('home2').addEventListener('click',goHome);
+$('again').addEventListener('click',()=>start(G.st.key));
+$('snd').addEventListener('click',()=>{sound=!sound;LS.set('snd',sound);drawSnd()});
+document.addEventListener('keydown',e=>{if(!G||$('battle').classList.contains('hide'))return;
+ const k='1234567'.indexOf(e.key);if(k>=0&&k<G.opts.length&&!G.done)pick(k);
+ if(e.key==='Enter'){if(G.done)next();else if(G.multi&&G.sel.size)judge()}});
+drawSnd();drawHome();
+}
+</script>
+</body>
+</html>
