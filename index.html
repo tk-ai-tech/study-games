@@ -92,6 +92,37 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
 .list li{margin-bottom:6px}
 .hide{display:none}
 .grp{font-size:20px;margin:22px 0 10px;font-weight:800}
+.mbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#4aa8f0,#9b6bff)}
+.mtxt{font-size:13px;color:var(--sub)}
+.stage.gold{background:linear-gradient(135deg,#fff6cf,#ffd76a)!important;border-color:#e0a800;color:#3a2a00}
+.stage.gold span,.stage.gold .mtxt{color:#6a4f00}
+.stage.gold .mbar i{background:linear-gradient(90deg,#ffb300,#ff7a00)}
+.crownb{align-self:flex-start;background:#e0a800;color:#fff;border-radius:8px;padding:0 8px;font-size:13px;font-weight:800}
+.zk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.zk div{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center;font-size:13px;line-height:1.4}
+.zk div.got{border-color:#e0a800;background:linear-gradient(160deg,var(--panel),light-dark(#fff3c4,#3a3216))}
+.zk svg{width:100%;max-width:130px;height:auto}
+.zk .sil svg{filter:brightness(0);opacity:.22}
+.zk b{display:block;font-size:14px}
+.cel{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#0008;overflow:hidden}
+.cel.hide{display:none}
+.celbox{position:relative;width:min(560px,100%);max-height:94vh;overflow-y:auto;border-radius:24px;background:var(--panel);text-align:center;padding:0 0 16px}
+.celsky{position:relative;height:260px;overflow:hidden;border-radius:24px 24px 0 0;animation:clear 2.2s ease-out both}
+@keyframes clear{from{background:linear-gradient(#5b6478,#8a93a8)}to{background:linear-gradient(#5ec8ff,#bfe9ff)}}
+.celsky svg{position:absolute;inset:0;width:100%;height:100%}
+.sunup{animation:sunup 1.8s .4s ease-out both}
+@keyframes sunup{from{transform:translateY(120px)}to{transform:none}}
+.rbw{stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.6s 1s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.grayc{animation:away 1.6s .2s ease-in forwards}
+@keyframes away{to{transform:translateX(-260px);opacity:0}}
+.hboss{animation:pop .6s 1.6s both,hop 1.2s 2.2s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.conf{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.celbox h3{font-size:28px;margin:12px 0 4px;line-height:1.15}
+.bubble{margin:10px 16px;background:light-dark(#fff6d6,#3a3720);border-radius:16px;padding:12px 14px;font-size:16px;text-align:left}
 .coin{display:inline-flex;align-items:center;gap:6px;font-weight:800;background:var(--panel);border-radius:22px;padding:6px 12px;font-size:16px}
 .coin::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 45%,#d79a00);box-shadow:inset 0 0 0 2px #b07c00}
 .gband{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px;margin:0 0 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -151,6 +182,8 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
     <div class="dex" id="dex"></div>
   </div>
   <div id="stages"></div>
+  <h2 class="grp">ボス図鑑</h2><p class="mtxt" style="margin:-4px 0 10px">単元の問題をぜんぶ自力で1回ずつ正解（マスター率100%）すると、ボスが仲間になって図鑑にのるよ。</p>
+  <div class="zk" id="zukan"></div>
   <p class="note">単元「雲と雨」「天気の変化」の内容をもとに作った、家庭学習用のオリジナル問題です。「★苦手」は前にまちがえた問題です。記録はこの端末の中だけに保存されます。</p>
 </section>
 
@@ -190,6 +223,7 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
 </div>
 <div class="modal hide" id="gmodal"><div class="mbox"><div id="gstage"></div><button class="go" id="gclose">OK</button></div></div>
 <div class="toast" id="toast"></div>
+<div class="cel hide" id="cel"><div class="celbox" id="celbox"></div></div>
 
 <script>
 {
@@ -270,12 +304,12 @@ function genBalloon(){
  const type=ri(0,2),t0=ri(14,32);
  if(type===0){const H=[500,1000,1500,2000][ri(0,3)],t=Math.max(t0,H/100+3),v=t-H/100;
   const c=[(t+H/100)+'℃',(v+5)+'℃',(v-1)+'℃',(v+2)+'℃'].filter(x=>x!==v+'℃');
-  return{id:'bal',fig:'bal',fd:{t0:t,H},q:`地面で${t}℃の空気のかたまりを、${H}mの高さまで持ち上げた。かたまりの温度は何℃？（100mのぼるごとに1℃下がる）`,ok:[v+'℃'],ng:shuf(c).slice(0,3),ex:`${H}mは100mの${H/100}倍なので ${H/100}℃下がります。${t}−${H/100}＝${v}℃。`}}
+  return{id:'bal',tp:'bal'+type,fig:'bal',fd:{t0:t,H},q:`地面で${t}℃の空気のかたまりを、${H}mの高さまで持ち上げた。かたまりの温度は何℃？（100mのぼるごとに1℃下がる）`,ok:[v+'℃'],ng:shuf(c).slice(0,3),ex:`${H}mは100mの${H/100}倍なので ${H/100}℃下がります。${t}−${H/100}＝${v}℃。`}}
  const d=[4,5,6,7,8,10,12,13,14,15][ri(0,9)],t1=t0-d,p=t0-10;
  if(type===1){const ok=p>t1?'自然にのぼっていく':p<t1?'自然にしずんでいく':'その場にとどまる';
-  return{id:'bal',fig:'bal',fd:{t0,t1},q:`地面の気温が${t0}℃、高さ1000mの気温が${t1}℃の日。地面の空気のかたまりを1000mまで持ち上げて手をはなすと、かたまりはどうなる？`,ok:[ok],ng:['自然にのぼっていく','自然にしずんでいく','その場にとどまる'].filter(x=>x!==ok),ex:`かたまりは1000mで ${t0}−10＝${p}℃。まわりは${t1}℃なので、かたまりの方が${p>t1?'あたたかく軽い→のぼる':p<t1?'冷たく重い→しずむ':'同じ温度→とどまる'}。`}}
+  return{id:'bal',tp:'bal'+type,fig:'bal',fd:{t0,t1},q:`地面の気温が${t0}℃、高さ1000mの気温が${t1}℃の日。地面の空気のかたまりを1000mまで持ち上げて手をはなすと、かたまりはどうなる？`,ok:[ok],ng:['自然にのぼっていく','自然にしずんでいく','その場にとどまる'].filter(x=>x!==ok),ex:`かたまりは1000mで ${t0}−10＝${p}℃。まわりは${t1}℃なので、かたまりの方が${p>t1?'あたたかく軽い→のぼる':p<t1?'冷たく重い→しずむ':'同じ温度→とどまる'}。`}}
  const ok=d>10?'不安定':d<10?'安定':'どちらでもない（ちょうど境目）';
- return{id:'bal',fig:'bal',fd:{t0,t1},q:`地面${t0}℃、高さ1000mで${t1}℃の日。この日の大気は「安定」「不安定」のどちら？（かたまりは100mごとに1℃下がる）`,ok:[ok],ng:['安定','不安定','どちらでもない（ちょうど境目）'].filter(x=>x!==ok),ex:`地面と1000mの気温差は${d}℃。かたまりは1000mで10℃下がるので、気温差が10℃より大きいとかたまりはまわりよりあたたかく、のぼりやすい＝不安定。`}
+ return{id:'bal',tp:'bal'+type,fig:'bal',fd:{t0,t1},q:`地面${t0}℃、高さ1000mで${t1}℃の日。この日の大気は「安定」「不安定」のどちら？（かたまりは100mごとに1℃下がる）`,ok:[ok],ng:['安定','不安定','どちらでもない（ちょうど境目）'].filter(x=>x!==ok),ex:`地面と1000mの気温差は${d}℃。かたまりは1000mで10℃下がるので、気温差が10℃より大きいとかたまりはまわりよりあたたかく、のぼりやすい＝不安定。`}
 }
 
 const QW1=[ // 天気の変化1（オリジナル問題）
@@ -363,17 +397,17 @@ const DIRS=['北','北東','東','南東','南','南西','西','北西'];
 const WXN=['快晴','晴れ','くもり','雨','雪'];
 function genWx(){
  const type=ri(0,5),uq=(ok,c)=>[...new Set(c.filter(x=>x!==ok))].slice(0,3);
- if(type===0){const k=ri(0,4);return{id:'wx',fig:'wx',fd:{sym:k},q:'図の天気記号が表す天気は？',ok:[WXN[k]],ng:uq(WXN[k],shuf(WXN)),ex:'快晴は○、晴れは○にたて線、くもりは◎、雨は●、雪は○の中に＊のような印です。'}}
+ if(type===0){const k=ri(0,4);return{id:'wx',tp:'wx'+type,fig:'wx',fd:{sym:k},q:'図の天気記号が表す天気は？',ok:[WXN[k]],ng:uq(WXN[k],shuf(WXN)),ex:'快晴は○、晴れは○にたて線、くもりは◎、雨は●、雪は○の中に＊のような印です。'}}
  if(type===1){const n=ri(0,10),w=n<=1?'快晴':n<=8?'晴れ':'くもり';
-  return{id:'wx',q:`雨や雪はふっていない。空全体を10としたとき、雲の量が${n}のときの天気は？`,ok:[w],ng:uq(w,['快晴','晴れ','くもり','雨']),ex:`雲量0〜1は快晴、2〜8は晴れ、9〜10はくもり。雲量${n}なので「${w}」です。`}}
+  return{id:'wx',tp:'wx'+type,q:`雨や雪はふっていない。空全体を10としたとき、雲の量が${n}のときの天気は？`,ok:[w],ng:uq(w,['快晴','晴れ','くもり','雨']),ex:`雲量0〜1は快晴、2〜8は晴れ、9〜10はくもり。雲量${n}なので「${w}」です。`}}
  if(type===2){const d=ri(0,7),k=ri(0,4),f=ri(1,6),ok=DIRS[d];
-  return{id:'wx',fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号で、風はどの方角からふいている？（風向）',ok:[ok],ng:uq(ok,[DIRS[(d+4)%8],...shuf(DIRS)]),ex:`矢羽根がのびている方角が、風がふいてくる方角（風上）です。この記号は${ok}にのびているので「${ok}の風」。反対の${DIRS[(d+4)%8]}とまちがえないように。`}}
+  return{id:'wx',tp:'wx'+type,fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号で、風はどの方角からふいている？（風向）',ok:[ok],ng:uq(ok,[DIRS[(d+4)%8],...shuf(DIRS)]),ex:`矢羽根がのびている方角が、風がふいてくる方角（風上）です。この記号は${ok}にのびているので「${ok}の風」。反対の${DIRS[(d+4)%8]}とまちがえないように。`}}
  if(type===3){const d=ri(0,7),k=ri(0,4),f=ri(1,6),ok='風力'+f;
-  return{id:'wx',fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号の風力はいくつ？',ok:[ok],ng:uq(ok,['風力'+(f+1),'風力'+(f+2),'風力'+Math.max(0,f-1),'風力'+(f+3)]),ex:`矢羽根の本数が風力を表します。この記号は${f}本なので風力${f}です。`}}
+  return{id:'wx',tp:'wx'+type,fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号の風力はいくつ？',ok:[ok],ng:uq(ok,['風力'+(f+1),'風力'+(f+2),'風力'+Math.max(0,f-1),'風力'+(f+3)]),ex:`矢羽根の本数が風力を表します。この記号は${f}本なので風力${f}です。`}}
  if(type===4){const P=ri(188,198)*5,r=1010-P,ok=`約${r}cm`;
-  return{id:'wx',q:`まわりの気圧が1010hPa、台風の中心の気圧が${P}hPaのとき、吸い上げ効果で中心付近の海面はおよそ何cm上がる？（1hPa低いと約1cm上がる）`,ok:[ok],ng:uq(ok,[`約${r*10}cm`,`約${Math.round(r/10)}cm`,`約${r+20}cm`,`約${P/10}cm`]),ex:`気圧の差は 1010−${P}＝${r}hPa。1hPaで約1cmなので、約${r}cm上がります。`}}
+  return{id:'wx',tp:'wx'+type,q:`まわりの気圧が1010hPa、台風の中心の気圧が${P}hPaのとき、吸い上げ効果で中心付近の海面はおよそ何cm上がる？（1hPa低いと約1cm上がる）`,ok:[ok],ng:uq(ok,[`約${r*10}cm`,`約${Math.round(r/10)}cm`,`約${r+20}cm`,`約${P/10}cm`]),ex:`気圧の差は 1010−${P}＝${r}hPa。1hPaで約1cmなので、約${r}cm上がります。`}}
  const v=ri(33,62),ok=v>=54?'猛烈な':v>=44?'非常に強い':'強い';
- return{id:'wx',q:`最大風速が秒速${v}mの台風。強さの表し方は？`,ok:[ok],ng:uq(ok,['強い','非常に強い','猛烈な','超大型']),ex:`強い（秒速33m以上）、非常に強い（44m以上）、猛烈な（54m以上）。秒速${v}mなので「${ok}」。超大型は「大きさ」の表し方です。`}
+ return{id:'wx',tp:'wx'+type,q:`最大風速が秒速${v}mの台風。強さの表し方は？`,ok:[ok],ng:uq(ok,['強い','非常に強い','猛烈な','超大型']),ex:`強い（秒速33m以上）、非常に強い（44m以上）、猛烈な（54m以上）。秒速${v}mなので「${ok}」。超大型は「大きさ」の表し方です。`}
 }
 
 const ALL=[...Q1,...Q2,...QX,...QW1,...QW2,...QWX];
@@ -387,13 +421,13 @@ function genHum(){
   const t=ri(16,23),d=ri(1,5),v=H[t][d-1],type=ri(0,2);
   const uniq=(ok,c)=>[...new Set(c.filter(x=>x!==ok))].slice(0,3);
   if(type===0){const c=[...H[t].map(x=>x+'%'),(H[t+1]||H[t-1])[d-1]+'%'];
-    return{id:'hum',fig:'hum',q:`乾球温度計が${t}℃、湿球温度計が${t-d}℃を示しています。湿度は何％？`,ok:[v+'%'],ng:uniq(v+'%',shuf(c)),ex:`差は ${t}−${t-d}＝${d}℃。乾球${t}℃の行と差${d}℃の列が交わる数 → ${v}%。`}}
+    return{id:'hum',tp:'hum'+type,fig:'hum',q:`乾球温度計が${t}℃、湿球温度計が${t-d}℃を示しています。湿度は何％？`,ok:[v+'%'],ng:uniq(v+'%',shuf(c)),ex:`差は ${t}−${t-d}＝${d}℃。乾球${t}℃の行と差${d}℃の列が交わる数 → ${v}%。`}}
   if(type===1){const c=[(t+d)+'℃',d+'℃',(t-d-1)+'℃',(t-d+1)+'℃'];
-    return{id:'hum',fig:'hum',q:`乾球温度計が${t}℃で、湿度が${v}%でした。湿球温度計は何℃を示している？`,ok:[(t-d)+'℃'],ng:uniq((t-d)+'℃',c),ex:`乾球${t}℃の行で${v}%をさがすと差は${d}℃。湿球は乾球より「低い」ので ${t}−${d}＝${t-d}℃（足さないよう注意！）。`}}
+    return{id:'hum',tp:'hum'+type,fig:'hum',q:`乾球温度計が${t}℃で、湿度が${v}%でした。湿球温度計は何℃を示している？`,ok:[(t-d)+'℃'],ng:uniq((t-d)+'℃',c),ex:`乾球${t}℃の行で${v}%をさがすと差は${d}℃。湿球は乾球より「低い」ので ${t}−${d}＝${t-d}℃（足さないよう注意！）。`}}
   let t3=t;while(t3===t)t3=ri(16,23);
   const v2=H[t3][d-1];
   const c=[v+'%',...H[t3].map(x=>x+'%')];
-  return{id:'hum',fig:'hum',q:`乾球${t}℃、差${d}℃のとき湿度は${v}%。乾球と湿球の差は同じ${d}℃のまま、気温が${t3}℃の日の湿度は何％？`,ok:[v2+'%'],ng:uniq(v2+'%',shuf(c)),ex:`乾球${t3}℃の行と差${d}℃の列 → ${v2}%。差が同じでも気温がちがえば湿度は変わります。`}
+  return{id:'hum',tp:'hum'+type,fig:'hum',q:`乾球${t}℃、差${d}℃のとき湿度は${v}%。乾球と湿球の差は同じ${d}℃のまま、気温が${t3}℃の日の湿度は何％？`,ok:[v2+'%'],ng:uniq(v2+'%',shuf(c)),ex:`乾球${t3}℃の行と差${d}℃の列 → ${v2}%。差が同じでも気温がちがえば湿度は変わります。`}
 }
 
 const GEN={hum:genHum,bal:genBalloon,wx:genWx};
@@ -471,11 +505,13 @@ function drawLv(){const xp=LS.get('xp',0),lv=Math.min(TITLES.length-1,Math.floor
  $('lvname').textContent=`Lv.${lv+1} ${TITLES[lv]}`;$('xpfill').style.width=(lv===TITLES.length-1?100:(xp%300)/3)+'%'}
 
 function drawHome(){
- const best=LS.get('best',{}),m=miss().length;
+ const best=LS.get('best',{}),m=miss().length,done=LS.get('mdone',[]);
  $('stages').innerHTML=[...new Set(STAGES.map(s=>s.grp))].map(g=>`<h2 class="grp">${g}</h2><div class="grid">`+STAGES.filter(s=>s.grp===g).map(s=>{const b=best[s.key]||{s:0,st:0};
   const extra=s.key==='rev'?`<span class="tag">${m}問</span>`:'';
-  return `<button class="stage" style="--a:${s.bg[1]}" data-k="${s.key}" ${s.key==='rev'&&!m?'disabled style="opacity:.5"':''}><svg class="mini" viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'')}</svg><strong>${s.name}</strong><span>${s.sub}</span>${extra}<span>ボス：${s.boss}　ハイスコア ${b.s}</span><div class="stars">${'★'.repeat(b.st)}<s>${'★'.repeat(3-b.st)}</s></div></button>`}).join('')+'</div>').join('');
- drawLv();drawCoins();drawDex();
+  const gold=done.includes(s.key),mp=gold?100:mastery(s.key);
+  const mb=mp===null?'':`<div class="mbar"><i style="width:${mp}%"></i></div><span class="mtxt">マスター率 ${mp}%</span>`;
+  return `<button class="stage${gold?' gold':''}" style="--a:${s.bg[1]}" data-k="${s.key}" ${s.key==='rev'&&!m?'disabled style="opacity:.5"':''}><svg class="mini" viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,gold?'happy':'')}</svg>${gold?'<span class="crownb">マスター</span>':''}<strong>${s.name}</strong><span>${s.sub}</span>${extra}<span>ボス：${s.boss}　ハイスコア ${b.s}</span><div class="stars">${'★'.repeat(b.st)}<s>${'★'.repeat(3-b.st)}</s></div>${mb}</button>`}).join('')+'</div>').join('');
+ drawLv();drawCoins();drawDex();drawZukan();
 }
 
 // ---------- ボス絵 ----------
@@ -500,13 +536,13 @@ const BODIES={
   hl:'M66 98V74',ck:[80,114,160]})
 };
 function bossSVG(st,mood){
- const [c1,c2]=st.col,id='bg_'+st.key,hurt=mood==='hurt',low=!hurt&&G&&G.st===st&&G.hp<40,dk='#2a1d4a';
+ const [c1,c2]=st.col,id='bg_'+st.key,hurt=mood==='hurt',happy=mood==='happy',low=!hurt&&!happy&&G&&G.st===st&&G.hp<40,dk='#2a1d4a';
  const B=(BODIES[st.shape]||BODIES.cloud)(c2),[ckl,cky,ckr]=B.ck;
- const eyes=hurt?`<path d="M88 82l16 10M104 82l-16 10M136 82l16 10M152 82l-16 10" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`
+ const eyes=happy?`<path d="M84 92q12-16 24 0M132 92q12-16 24 0" stroke="${dk}" stroke-width="6" fill="none" stroke-linecap="round"/>`:hurt?`<path d="M88 82l16 10M104 82l-16 10M136 82l16 10M152 82l-16 10" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`
   :`<ellipse cx="96" cy="88" rx="13" ry="15" fill="#fff"/><ellipse cx="144" cy="88" rx="13" ry="15" fill="#fff"/><circle cx="98" cy="91" r="7" fill="${dk}"/><circle cx="146" cy="91" r="7" fill="${dk}"/><circle cx="101" cy="87" r="2.5" fill="#fff"/><circle cx="149" cy="87" r="2.5" fill="#fff"/>`
    +(low?`<path d="M82 70l26-6M158 70l-26-6" stroke="${dk}" stroke-width="5" stroke-linecap="round"/><path d="M182 62q8 12 0 18q-8-6 0-18z" fill="#9fe0ff"/>`
         :`<path d="M80 66l26 8M160 66l-26 8" stroke="${dk}" stroke-width="5" stroke-linecap="round"/>`);
- const mouth=hurt?`<ellipse cx="120" cy="118" rx="10" ry="8" fill="${dk}"/>`:low?`<path d="M106 122q14-10 28 0" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`
+ const mouth=happy?`<path d="M100 106q20 26 40 0z" fill="${dk}"/><path d="M110 116q10 8 20 0" fill="#ff7fa8"/><path d="M196 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM44 50l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff59a"/>`:hurt?`<ellipse cx="120" cy="118" rx="10" ry="8" fill="${dk}"/>`:low?`<path d="M106 122q14-10 28 0" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`
   :`<path d="M104 112q16 14 32 0z" fill="${dk}"/><path d="M110 113l4 6 4-6M122 113l4 6 4-6" fill="#fff"/>`;
  const acc={
   crown:`<path d="M92 40l6-28 16 18 6-22 6 22 16-18 6 28z" fill="#ffd23d" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="120" cy="32" r="4.5" fill="#ff4f6d"/><circle cx="102" cy="34" r="3.5" fill="#3ad1ff"/><circle cx="138" cy="34" r="3.5" fill="#3ad1ff"/>`,
@@ -541,6 +577,52 @@ function skySVG(t){
 }
 $('rain').innerHTML=Array.from({length:26},(_,i)=>`<line x1="${(i*37)%100}" y1="${(i*53)%60}" x2="${(i*37)%100-2}" y2="${(i*53)%60+12}" stroke="#9fd0ff" stroke-width=".8"/>`).join('');
 
+
+// ---------- マスター率（単元の問題を、どこかで一度は自力で正解した割合） ----------
+// ids=決まった問題（1問ずつ）、g/n=自動で作る問題の種類（各種類 GNEED 回ずつ）
+const GNEED=3;
+const MDEF={s1:{ids:Q1},s2:{ids:Q2},hum:{g:'hum',n:3},kako:{ids:QX,g:'bal',n:3},w1:{ids:QW1},w2:{ids:QW2},wx:{g:'wx',n:6},wkako:{ids:QWX}};
+const MMSG={
+ s1:'まいった！雲は、水蒸気が冷えてできた小さな水や氷のつぶ。上層雲は「巻」がつく3つだよ！',
+ s2:'降参だ〜！風は気圧の高いところから低いところへ。昼は海風、夜は陸風だね！',
+ hum:'やられた！湿球は乾球より低くなる。温度の差が小さいほど、湿度は高いんだ！',
+ kako:'すごいぞ！のぼった空気は100mで1℃下がる。まわりより温かいと、どんどんのぼるんだ！',
+ w1:'とけちゃう〜！天気は偏西風で西から東へ。冬はシベリア気団、夏は小笠原気団だよ！',
+ w2:'おみごと！台風は反時計回りにふきこむ。進む方向の右側が危険半円だ！',
+ wx:'合格じゃ！矢羽根ののびる方が風上、羽根の数が風力。雲量9〜10はくもりじゃよ！',
+ wkako:'参った！冷たい空気は暖かい空気の下にもぐりこむ。前線のしくみはもうばっちりだ！'};
+function mastery(key){const d=MDEF[key];if(!d)return null;
+ const mq=new Set(LS.get('mq',[])),mg=LS.get('mg',{});let have=0,tot=0;
+ if(d.ids){tot+=d.ids.length;have+=d.ids.filter(q=>mq.has(q.id)).length}
+ if(d.g){tot+=d.n*GNEED;for(let i=0;i<d.n;i++)have+=Math.min(GNEED,mg[d.g+i]||0)}
+ return Math.floor(have/tot*100)}
+function recordMaster(q){
+ if(q.tp){const mg=LS.get('mg',{});mg[q.tp]=(mg[q.tp]||0)+1;LS.set('mg',mg)}
+ else{const mq=LS.get('mq',[]);if(!mq.includes(q.id)){mq.push(q.id);LS.set('mq',mq)}}
+ const done=LS.get('mdone',[]);
+ Object.keys(MDEF).forEach(k=>{if(!done.includes(k)&&mastery(k)===100){done.push(k);G.newMaster.push(k)}});
+ LS.set('mdone',done)}
+function drawZukan(){const done=LS.get('mdone',[]);
+ $('zukan').innerHTML=STAGES.filter(s=>MDEF[s.key]).map(s=>done.includes(s.key)
+  ?`<div class="got"><svg viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'happy')}</svg><b>${s.boss}</b>${s.name} マスター</div>`
+  :`<div class="sil"><svg viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'')}</svg><b>？？？</b>${s.name}　${mastery(s.key)}%</div>`).join('')}
+let celQ=[],celAfter=null;
+function showCelebration(keys,after){celQ=[...keys];celAfter=after;nextCel()}
+function nextCel(){
+ const k=celQ.shift();if(!k){$('cel').classList.add('hide');if(celAfter)celAfter();return}
+ const st=STAGES.find(s=>s.key===k);
+ const conf=Array.from({length:40},(_,i)=>`<i class="conf" style="left:${(i*37)%100}%;background:${['#ff6b6b','#ffd23d','#5ed67a','#4ab6ff','#9b6bff','#ff8ad8'][i%6]};animation-duration:${2.4+(i%5)*.5}s;animation-delay:${1.4+(i%7)*.25}s"></i>`).join('');
+ $('celbox').innerHTML=`<div class="celsky"><svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g class="sunup"><circle cx="330" cy="60" r="34" fill="#fff59a"/><circle cx="330" cy="60" r="52" fill="#fff59a" opacity=".35"/></g>
+  ${['#ff6b6b','#ffa64d','#ffe14d','#5ed67a','#4ab6ff','#8a6bff'].map((c,i)=>`<path class="rbw" d="M${10+i*12} 260a${190-i*12} ${190-i*12} 0 0 1 ${380-i*24} 0" stroke="${c}" stroke-width="12" fill="none" opacity=".75"/>`).join('')}
+  <g class="grayc" fill="#6b7386"><circle cx="90" cy="70" r="40"/><circle cx="150" cy="60" r="50"/><circle cx="220" cy="74" r="40"/><circle cx="300" cy="66" r="44"/><rect x="40" y="70" width="320" height="50" rx="25"/></g>
+  <g class="hboss" transform="translate(110 70)">${bossSVG(st,'happy')}</g></svg>${conf}</div>
+  <h3>マスター達成！</h3><div style="font-weight:700">${st.name}のボス「${st.boss}」が仲間になった！</div>
+  <div class="bubble">${MMSG[k]}</div><div class="mtxt">ボス図鑑に登録したよ。ステージのカードが金色になったよ！</div>
+  <button class="go" id="celok" style="width:calc(100% - 32px)">やったね！</button>`;
+ $('cel').classList.remove('hide');beep(1);setTimeout(()=>beep(1),300);
+ $('celok').onclick=nextCel;
+}
 // ---------- 図 ----------
 
 function wxFig(fd){
@@ -571,7 +653,7 @@ let G=null;
 function start(key){
  const st=STAGES.find(s=>s.key===key),qs=st.pool();
  if(!qs.length)return;
- G={st,qs,i:0,hearts:3,score:0,combo:0,maxc:0,right:0,wrong:[],hp:100,coin:0,shield:false,assisted:[]};
+ G={st,qs,i:0,hearts:3,score:0,combo:0,maxc:0,right:0,wrong:[],hp:100,coin:0,shield:false,assisted:[],newMaster:[]};
  $('home').classList.add('hide');$('result').classList.add('hide');$('battle').classList.remove('hide');
  $('bossname').textContent=st.boss;$('boss').innerHTML=bossSVG(st,'');
  $('arena').style.background=`linear-gradient(${st.bg[0]},${st.bg[1]})`;$('sky').innerHTML=skySVG(st.sky);
@@ -648,8 +730,7 @@ function judge(){
   const mult=Math.min(3,1+Math.floor(G.combo/3)*.5),dbl=G.double?2:1,pts=Math.round(100*mult)*dbl;G.score+=pts;
   const c=(10+Math.min(10,(G.combo-1)*2))*dbl;G.coin+=c;addCoins(c);
   G.hp-=100/G.qs.length;
-  if(G.helped){m.push(q.id);G.assisted.push(q)}
-  else if(G.st.key==='rev')m=m.filter(x=>x!==q.id);
+  if(G.helped){m.push(q.id);G.assisted.push(q)}else{recordMaster(q);if(G.st.key==='rev')m=m.filter(x=>x!==q.id)}
   $('fb').innerHTML=`<div class="fb ok"><b>せいかい！ +${pts}${mult>1?`（×${mult}）`:''}${dbl>1?' ハンマー2倍！':''}　コイン+${c}${G.helped?'<br>アイテムを使ったので、にがて復習に入ります':''}</b><span></span></div>`;
   fx('beam');const bs=$('boss');bs.innerHTML=bossSVG(G.st,'hurt');bs.classList.remove('hit');void bs.offsetWidth;bs.classList.add('hit');
   setTimeout(()=>{if(G)bs.innerHTML=bossSVG(G.st,'')},700);beep(1);
@@ -682,6 +763,7 @@ function finish(){
  $('rmiss').innerHTML=sec('まちがえた問題（にがて復習に入りました）',G.wrong)+sec('アイテムを使った問題（にがて復習に入りました）',G.assisted);
  [...$('rmiss').querySelectorAll('li.mq')].forEach((li,i)=>{const q=[...G.wrong,...G.assisted][i];li.textContent=`${q.q.replace(/【すべて】選びなさい。/,'')} → ${q.ok.join('・')}`});
  drawLv();
+ if(G.newMaster.length)setTimeout(()=>showCelebration(G.newMaster),600);
 }
 function goHome(){G=null;$('battle').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');drawHome()}
 
