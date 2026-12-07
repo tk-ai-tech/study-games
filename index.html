@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>雲と雨クエスト</title>
+<title>お天気クエスト</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <style>
@@ -91,6 +91,7 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
 .list{text-align:left;font-size:14px;margin-top:14px;padding-left:1.2em}
 .list li{margin-bottom:6px}
 .hide{display:none}
+.grp{font-size:20px;margin:22px 0 10px;font-weight:800}
 .coin{display:inline-flex;align-items:center;gap:6px;font-weight:800;background:var(--panel);border-radius:22px;padding:6px 12px;font-size:16px}
 .coin::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc83d 45%,#d79a00);box-shadow:inset 0 0 0 2px #b07c00}
 .gband{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:16px;margin:0 0 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -132,7 +133,7 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
 <body>
 <div class="wrap">
 <header>
-  <h1>雲と雨クエスト</h1>
+  <h1>お天気クエスト</h1>
   <span class="coin" id="coins" aria-label="コイン"></span>
   <div class="lv"><span id="lvname"></span><div class="xpbar"><i id="xpfill"></i></div></div>
   <button class="icon" id="snd" aria-label="音のオンオフ">音 ON</button>
@@ -149,8 +150,8 @@ h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:800}
     <div class="gbtns"><button class="go" id="g1">1回ひく<small>50コイン</small></button><button class="go" id="g10">10連ひく<small>450コイン・スーパーレア1つ確定</small></button></div>
     <div class="dex" id="dex"></div>
   </div>
-  <div class="grid" id="stages"></div>
-  <p class="note">単元「雲と雨」の内容をもとに作った、家庭学習用のオリジナル問題です。「★苦手」は前にまちがえた問題です。記録はこの端末の中だけに保存されます。</p>
+  <div id="stages"></div>
+  <p class="note">単元「雲と雨」「天気の変化」の内容をもとに作った、家庭学習用のオリジナル問題です。「★苦手」は前にまちがえた問題です。記録はこの端末の中だけに保存されます。</p>
 </section>
 
 <section id="battle" class="hide">
@@ -276,7 +277,106 @@ function genBalloon(){
  const ok=d>10?'不安定':d<10?'安定':'どちらでもない（ちょうど境目）';
  return{id:'bal',fig:'bal',fd:{t0,t1},q:`地面${t0}℃、高さ1000mで${t1}℃の日。この日の大気は「安定」「不安定」のどちら？（かたまりは100mごとに1℃下がる）`,ok:[ok],ng:['安定','不安定','どちらでもない（ちょうど境目）'].filter(x=>x!==ok),ex:`地面と1000mの気温差は${d}℃。かたまりは1000mで10℃下がるので、気温差が10℃より大きいとかたまりはまわりよりあたたかく、のぼりやすい＝不安定。`}
 }
-const ALL=[...Q1,...Q2,...QX];
+
+const QW1=[ // 天気の変化1（オリジナル問題）
+{id:'w1',q:'日本の上空を1年中、西から東へふいている強い風は？',ok:['偏西風'],ng:['季節風','貿易風','海陸風'],ex:'偏西風は日本の上空を1年中ふいています。雲や天気を西から東へ運びます。'},
+{id:'w2',q:'偏西風のえいきょうで、日本の天気はどちらからどちらへ移り変わることが多い？',ok:['西から東へ'],ng:['東から西へ','北から南へ','南から北へ'],ex:'雲のかたまりが西から東へ動くので、「西の天気」が明日の天気のヒントになります。'},
+{id:'w3',q:'今日、九州で雨がふっている。偏西風を考えると、明日雨になりやすいのはどこ？',ok:['九州より東にある近畿や東海'],ng:['九州より西にある海の上','九州だけ（ほかは晴れ）','北海道だけ'],ex:'天気は西から東へ移るので、九州の雨雲は次の日には東の地方へ動いていきます。'},
+{id:'w4',q:'日本の気象衛星の名前は？',ok:['ひまわり'],ng:['さくら','つばめ','あじさい'],ex:'気象衛星「ひまわり」は、日本付近の雲を24時間休まず撮影しています。'},
+{id:'w5',q:'気象衛星ひまわりは、地上からおよそ何kmの高さにある？',ok:['約36000km'],ng:['約36km','約360km','約3600km'],ex:'約36000km。地球の直径（約12800km）のおよそ3倍の高さです。'},
+{id:'w6',q:'ひまわりは、どのように地球のまわりを回っている？',ok:['地球の自転と同じ向き・同じ速さで回っている'],ng:['地球の公転と同じ向き・同じ速さで回っている','地球の自転と反対向きに回っている','回らずに宇宙で止まっている'],ex:'自転（1日1回転）と同じ向き・同じ速さなので、地上からは止まって見えます。'},
+{id:'w7',q:'ひまわりが「静止気象衛星」とよばれるのはなぜ？',ok:['地上から見ると、いつも同じ場所に止まっているように見えるから'],ng:['宇宙で本当に止まっているから','止まった写真しかとれないから','地球の引力を受けないから'],ex:'本当は動いていますが、地球といっしょに回っているので止まって見えます。'},
+{id:'w8',q:'ひまわりがいるのは、どこの上空？',ok:['赤道の上空（東経140度あたり）'],ng:['東京の真上','北極の真上','日本海の真上'],ex:'静止衛星は赤道の上空でしか止まって見えません。東経140度は日本と同じくらいの経度です。'},
+{id:'w9',q:'アメダス（地域気象観測システム）の観測所は、全国に約何か所ある？',ok:['約1300か所'],ng:['約13か所','約130か所','約13000か所'],ex:'全国約1300か所で、気温・降水量・風向・風速・日照時間・積雪の深さなどを観測しています。'},
+{id:'w10',star:1,q:'アメダスについて正しいものはどれ？',ok:['人がいなくても自動で観測し、データは10分ごとに集められる'],ng:['人が毎日1回、目で見て観測している','観測は1時間ごとに1回だけ','気温だけを観測している'],ex:'無人で自動観測し、10分ごとにデータが集まります。集中豪雨のような、せまい範囲の大雨を知るのにも役立ちます。'},
+{id:'w11',star:1,q:'天気が「くもり」になるのは、空全体を10としたとき、雲の量（雲量）がいくつのとき？',ok:['9〜10'],ng:['5〜8','2〜8','0〜1'],ex:'雲量0〜1は快晴、2〜8は晴れ、9〜10がくもり。8でも「晴れ」なのがポイントです。'},
+{id:'w12',q:'雲量が0〜1のときの天気は？',ok:['快晴'],ng:['晴れ','くもり','雨'],ex:'雲量0〜1が快晴、2〜8が晴れ、9〜10がくもりです。'},
+{id:'w13',q:'雨がふっていて、雲量が5のとき、天気は何とする？',ok:['雨'],ng:['晴れ','くもり','快晴'],ex:'雨や雪がふっているときは、雲の量に関係なく「雨」「雪」とします。'},
+{id:'w14',q:'風力は、何段階で表す？',ok:['0〜12の13段階'],ng:['1〜10の10段階','0〜10の11段階','1〜12の12段階'],ex:'風力0（けむりがまっすぐのぼる）から風力12（建物に大きな被害）まで、13段階あります。'},
+{id:'w15',q:'天気図で、気圧が同じ地点を結んだ線を何という？',ok:['等圧線'],ng:['前線','等高線','経線'],ex:'等圧線の間がせまいところほど、風が強くふきます。'},
+{id:'w16',q:'「北風」とはどんな風？',ok:['北からふいてくる風'],ng:['北へ向かってふいていく風','北の地方だけでふく風','北の海の上だけでふく風'],ex:'風向は「ふいてくる方角」で表します。天気図の記号では、矢羽根が風上（ふいてくる方）にのびます。'},
+{id:'w17',q:'気温や湿度がほぼ同じ、大きな空気のかたまりを何という？',ok:['気団'],ng:['前線','季節風','偏西風'],ex:'日本のまわりには性質のちがう4つの気団があり、季節の天気を決めています。'},
+{id:'w18',q:'大陸でできる気団と、海の上でできる気団の特ちょうは？',ok:['大陸の気団は乾燥し、海の気団は湿っている'],ng:['大陸の気団は湿り、海の気団は乾燥している','どちらも乾燥している','どちらも湿っている'],ex:'海の上では水が蒸発して、空気が水蒸気をたくさんふくみます。'},
+{id:'w19',q:'北のほうの気団と、南のほうの気団の特ちょうは？',ok:['北は冷たく、南は暖かい'],ng:['北は暖かく、南は冷たい','どちらも冷たい','どちらも暖かい'],ex:'「北か南か」で温度が、「大陸か海か」で湿りぐあいが決まります。'},
+{id:'w20',q:'冬に発達する、冷たく乾燥した気団は？',ok:['シベリア気団'],ng:['オホーツク海気団','小笠原気団','揚子江気団'],ex:'北（冷たい）＋大陸（乾燥）＝シベリア気団。'},
+{id:'w21',q:'初夏（梅雨）や秋にえいきょうする、冷たく湿った気団は？',ok:['オホーツク海気団'],ng:['シベリア気団','小笠原気団','揚子江気団'],ex:'北（冷たい）＋海（湿っている）＝オホーツク海気団。'},
+{id:'w22',q:'夏に発達する、暖かく湿った気団は？',ok:['小笠原気団（太平洋高気圧）'],ng:['シベリア気団','オホーツク海気団','揚子江気団'],ex:'南（暖かい）＋海（湿っている）＝小笠原気団。'},
+{id:'w23',q:'春や秋に「移動性高気圧」となってやってくる、暖かく乾燥した気団は？',ok:['揚子江気団'],ng:['シベリア気団','オホーツク海気団','小笠原気団'],ex:'南（暖かい）＋大陸（乾燥）＝揚子江気団。'},
+{id:'w24',q:'冬の日本付近の気圧配置は？',ok:['西高東低（西に高気圧、東に低気圧）'],ng:['東高西低','南高北低','北高南低'],ex:'西の大陸に高気圧、東の太平洋に低気圧。そのため北西の季節風がふきます。'},
+{id:'w25',q:'春の天気の特ちょうは？',ok:['高気圧と低気圧が交互にやってきて、天気が数日ごとに変わる'],ng:['同じ高気圧におおわれて、晴れが何週間も続く','ほとんど毎日雨がふる','日本海側で大雪の日が続く'],ex:'偏西風で、移動性高気圧と低気圧が西から東へ交互に通るからです。'},
+{id:'w26',q:'冬から春に変わるころにふく、南よりの強い風を何という？',ok:['春一番'],ng:['木枯らし','台風','偏西風'],ex:'春一番は南よりの暖かく強い風。春が近づいた合図です。'},
+{id:'w27',q:'梅雨のころ、日本付近でぶつかり合う2つの気団を【すべて】選びなさい。',ok:['オホーツク海気団','小笠原気団'],ng:['シベリア気団','揚子江気団'],ex:'冷たく湿ったオホーツク海気団と、暖かく湿った小笠原気団。その境目に梅雨前線ができます。'},
+{id:'w28',q:'梅雨前線のように、ほとんど動かない前線を何という？',ok:['停滞前線'],ng:['寒冷前線','温暖前線','偏西風'],ex:'2つの気団の力がつり合っていて動かないので、雨やくもりの日が長く続きます。'},
+{id:'w29',q:'日本で「梅雨」がほとんどない地方は？',ok:['北海道'],ng:['九州','四国','関東'],ex:'梅雨前線は北上するうちに弱まり、北海道まではっきり届かないことが多いからです。'},
+{id:'w30',q:'夏にむし暑い日が続くのはなぜ？',ok:['小笠原気団から、高温で湿った南東の季節風がふくから'],ng:['シベリア気団から、乾いた北西の季節風がふくから','偏西風が止まってしまうから','オホーツク海気団から冷たい風がふくから'],ex:'夏は南高北低の気圧配置で、太平洋から暖かく湿った風が入ります。'},
+{id:'w31',q:'夏の午後に夕立がふりやすいのはなぜ？',ok:['強い日ざしで地面があたためられ、上昇気流で積乱雲ができるから'],ng:['夕方になると気団が入れかわるから','夕方は気圧が高くなるから','海風が止まって雲が消えるから'],ex:'午後は地面が最も熱くなり、上昇気流で積乱雲が急に発達します。'},
+{id:'w32',q:'9月ごろ、雨やくもりの日が続く時期を何という？',ok:['秋雨（秋の長雨）'],ng:['梅雨','春一番','台風一過'],ex:'小笠原気団が南へ弱まり、梅雨のころのように東西にのびた雲の帯ができます。'},
+{id:'w33',q:'「日本海側は雪の日が多く、太平洋側は晴れて乾燥した日が多い」のは、どの季節？',ok:['冬'],ng:['春','梅雨','夏'],ex:'冬の北西の季節風が、日本海で水蒸気をふくみ、山脈にぶつかって雪をふらせます。'},
+{id:'w34',q:'「雲が東西に長くのびて、北海道以外で雨やくもりの日が長く続く」のは、どの時期？',ok:['梅雨（6〜7月）'],ng:['冬','春','10月ごろ'],ex:'梅雨前線（停滞前線）の北側に、東西に長い帯状の雲ができます。'}
+];
+const QW2=[ // 天気の変化2（オリジナル問題）
+{id:'v1',q:'陸と海のあたたまり方・冷え方のちがいで、季節ごとに向きを変える風を何という？',ok:['季節風'],ng:['偏西風','海陸風','貿易風'],ex:'海陸風は「昼と夜」、季節風は「夏と冬」で向きが変わります。しくみは同じです。'},
+{id:'v2',q:'冬の日本海側に雪がたくさんふるのはなぜ？',ok:['乾いた季節風が日本海の上を通る間に水蒸気をたくさんふくみ、山脈にぶつかって上昇するから'],ng:['太平洋から湿った風が入るから','山脈そのものが水分を出すから','冬は太陽の光が強いから'],ex:'大陸から来た風は乾いていますが、日本海（暖流が流れる）で水蒸気をもらって雪雲をつくります。'},
+{id:'v3',q:'山脈をこえた冬の風が、太平洋側で乾いているのはなぜ？',ok:['日本海側で雪や雨として水分を落としてしまったから'],ng:['太平洋の上で乾かされたから','山の上で温められて水分が消えたから','風が弱くなったから'],ex:'水分を落としたあとの風が山からふき下りるので、太平洋側は晴れて乾燥します。'},
+{id:'v4',q:'「前線」とは何のこと？',ok:['暖かい空気と冷たい空気の境目の面（前線面）が、地面と接している線'],ng:['気圧が同じ地点を結んだ線','台風が進む道すじ','雲がいちばん高くなる線'],ex:'暖かい空気と冷たい空気はすぐには混ざらず、境目（前線面）ができます。'},
+{id:'v5',q:'温暖前線は、どのように進むときにできる？',ok:['暖かい空気が、冷たい空気の上にはい上がるように進むとき'],ng:['冷たい空気が、暖かい空気の下にもぐりこむように進むとき','暖かい空気と冷たい空気が同じ強さでおし合うとき','冷たい空気が上からおりてくるとき'],ex:'温暖前線では、暖かい空気がゆっくり冷たい空気の上をのぼります。'},
+{id:'v6',q:'温暖前線がもたらす雨の特ちょうは？',ok:['広い範囲に、長い時間、おだやかな雨'],ng:['せまい範囲に、短い時間、強い雨','広い範囲に、短い時間、強い雨','せまい範囲に、長い時間、おだやかな雨'],ex:'ゆっくりのぼる空気から、乱層雲などが広くできるためです。'},
+{id:'v7',q:'寒冷前線は、どのように進むときにできる？',ok:['冷たい空気が、暖かい空気の下にもぐりこんでおし上げるように進むとき'],ng:['暖かい空気が、冷たい空気の上にはい上がるように進むとき','2つの空気がまったく動かないとき','暖かい空気が冷たい空気をおし下げるとき'],ex:'冷たい空気は重いので、暖かい空気の下にもぐりこみます。'},
+{id:'v8',q:'寒冷前線がもたらす雨の特ちょうは？',ok:['せまい範囲に、短い時間、強い雨（にわか雨）'],ng:['広い範囲に、長い時間、おだやかな雨','雨はふらず、晴れる','広い範囲に、何日も大雪'],ex:'暖かい空気が一気におし上げられ、積乱雲が急に発達するからです。'},
+{id:'v9',q:'寒冷前線の近くで発達しやすい雲は？',ok:['積乱雲'],ng:['巻層雲','高積雲','層雲'],ex:'温暖前線の近くでは乱層雲、寒冷前線の近くでは積乱雲ができやすい、とセットで覚えよう。'},
+{id:'v10',q:'日本付近の温帯低気圧では、前線はどのようにのびていることが多い？',ok:['東側に温暖前線、西側に寒冷前線'],ng:['東側に寒冷前線、西側に温暖前線','北側に温暖前線、南側に寒冷前線','前線はともなわない'],ex:'低気圧の中心から、東へ温暖前線、西（南西）へ寒冷前線がのびます。'},
+{id:'v11',q:'台風のもとになる低気圧は？',ok:['熱帯低気圧'],ng:['温帯低気圧','移動性高気圧','シベリア高気圧'],ex:'日本の南の暖かい海でできた熱帯低気圧が発達したものが台風です。'},
+{id:'v12',q:'熱帯低気圧の最大風速がどれ以上になると「台風」とよぶ？',ok:['秒速17.2m'],ng:['秒速172m','時速17.2km','秒速1.72m'],ex:'最大風速が秒速17.2m（風力8）以上になったものが台風です。'},
+{id:'v13',q:'台風の地上付近の風は、上から見るとどのようにふいている？',ok:['中心に向かって反時計回りにふきこむ'],ng:['中心から時計回りにふき出す','中心に向かって時計回りにふきこむ','中心から反時計回りにふき出す'],ex:'台風は大きな低気圧なので、低気圧と同じく反時計回りにふきこみます。'},
+{id:'v14',q:'「台風の目」の中の天気は？',ok:['風が弱く、雲が少なく、おだやかなことが多い'],ng:['いちばん強い風と雨がある','雪がふる','かみなりが一日中鳴る'],ex:'目の中では空気が上からおりてくる（下降気流）ので、雲ができにくいのです。'},
+{id:'v15',q:'台風の目の中の空気の動きは？',ok:['上空から空気がおりてくる（下降気流）'],ng:['地上から暖かい空気がのぼっていく','地上から冷たい空気がのぼっていく','空気がまったく動かない'],ex:'目のすぐまわりは強い上昇気流で、高い積乱雲が壁のようにとりまいています。'},
+{id:'v16',q:'台風の目のすぐまわりのようすは？',ok:['背の高い積乱雲が壁のようにとりまき、風も雨もとても激しい'],ng:['雲がなく晴れている','風が弱く小雨がふる','雪雲が広がっている'],ex:'目は静かでも、そのすぐ外側がいちばん危険です。'},
+{id:'v17',q:'台風の中心の気圧と風の強さの関係は？',ok:['中心の気圧が低いほど、風が強くなりやすい'],ng:['中心の気圧が高いほど、風が強くなりやすい','気圧と風の強さは関係ない','中心の気圧が低いほど、風が弱くなる'],ex:'まわりとの気圧の差が大きいほど、空気が強い力で中心へ流れこみます。'},
+{id:'v18',q:'日本に近づいた台風が、進む向きを北東に変えるのはどの風のえいきょう？',ok:['偏西風'],ng:['季節風','海風','陸風'],ex:'はじめは太平洋高気圧のふちに沿って北へ進み、偏西風に乗ると北東へ速く進みます。'},
+{id:'v19',q:'台風の進む方向に向かって「右側」の半円を何という？',ok:['危険半円'],ng:['可航半円','台風の目','停滞前線'],ex:'右側は、台風自身の風と台風を動かす風の向きが同じになり、風が強くなります。'},
+{id:'v20',q:'台風の進む方向に向かって「左側」の半円を何という？',ok:['可航半円'],ng:['危険半円','台風の目','暖かい半円'],ex:'左側は風の向きが逆になって打ち消し合い、右側よりは風が弱まります（それでも危険です）。'},
+{id:'v21',q:'台風の右側で風が強くなるのはなぜ？',ok:['台風自身の風と、台風を動かす周りの風の向きが同じになるから'],ng:['右側だけ海が暖かいから','右側には山がないから','右側は気圧が高いから'],ex:'向きが同じ風が足し算されるイメージです。'},
+{id:'v22',q:'気圧が1hPa低くなると、海面はおよそどれだけ上がる？（吸い上げ効果）',ok:['約1cm'],ng:['約1mm','約10cm','約1m'],ex:'中心の気圧が低い台風の下では、海面が吸い上げられるように高くなります。'},
+{id:'v23',q:'台風による高潮の被害の多くは、何が原因で起こる？',ok:['強い風で海水が海岸にふき寄せられる（ふき寄せ効果）'],ng:['気圧が低くて海面が吸い上げられる（吸い上げ効果）だけ','川の水があふれる','地震で海が持ち上がる'],ex:'吸い上げ効果もありますが、被害のほとんどは「ふき寄せ効果」によるものです。'},
+{id:'v24',q:'「台風一過」とはどういうこと？',ok:['台風が通り過ぎたあと、空が晴れわたること'],ng:['台風が一つだけ来ること','台風が一日で消えること','台風が来る前の静かな天気'],ex:'台風が湿った空気をまとめて運び去るので、そのあとはよく晴れることが多いです。'},
+{id:'v25',q:'最大風速が秒速54m以上の台風の強さの表し方は？',ok:['猛烈な'],ng:['強い','非常に強い','超大型'],ex:'強い（33m/秒〜）、非常に強い（44m/秒〜）、猛烈な（54m/秒〜）。「大型・超大型」は大きさの表し方です。'},
+{id:'v26',q:'風速15m/秒以上の範囲の半径が800km以上ある台風の大きさの表し方は？',ok:['超大型'],ng:['大型','猛烈な','非常に強い'],ex:'半径500km以上が大型、800km以上が超大型です。'},
+{id:'v27',q:'台風が日本に近づいたり上陸したりすることが多いのは？',ok:['夏から秋'],ng:['冬から春','春だけ','冬だけ'],ex:'夏から秋（特に8〜9月）に多くなります。'},
+{id:'v28',q:'上陸した台風が急に弱まるのはなぜ？',ok:['海からの水蒸気（エネルギーのもと）が届かなくなり、陸地とこすれて勢いを失うから'],ng:['陸地のほうが気温が高いから','上陸すると目が大きくなるから','陸地では偏西風がふかないから'],ex:'台風は暖かい海の水蒸気が雲になるときの熱で発達します。陸ではその補給がありません。'}
+];
+const QWX=[ // 入試チャレンジ（天気）：オリジナルの類似問題
+{id:'y1',q:'南に向かって開いた湾がある。台風が北へ進むとき、湾のどちら側を通ると高潮の被害が大きくなりやすい？',ok:['湾の西側を通るとき'],ng:['湾の東側を通るとき','湾から遠く離れた海の上を通るとき','どちら側でも同じ'],ex:'台風が西側を通ると、湾は台風の右側（危険半円）に入ります。南からの強い風が湾の奥へ海水をふき寄せます。'},
+{id:'y2',q:'台風が、ある町の西側を北へ通り過ぎた。この町の風向きはどう変わる？',ok:['東→南→西のように、時計回りに変わる'],ng:['東→北→西のように、反時計回りに変わる','ずっと北風のまま','南→北→南と行ったり来たりする'],ex:'反時計回りにふきこむうずの東側を、台風が通り過ぎていきます。順番に考えると、東風→南風→西風になります。'},
+{id:'y3',q:'台風が、ある町の東側を北へ通り過ぎた。この町の風向きはどう変わる？',ok:['東→北→西のように、反時計回りに変わる'],ng:['東→南→西のように、時計回りに変わる','ずっと南風のまま','風向きは変わらない'],ex:'町は台風の左側（可航半円）に入ります。風向きは反時計回りに変わります。'},
+{id:'y4',q:'天気図で「日本の西に高気圧、東に低気圧があり、等圧線がたてにたくさん並んでいる」。いつの天気図？',ok:['冬'],ng:['夏','梅雨','春'],ex:'西高東低の冬型。等圧線がこんでいるほど、北西の季節風が強くふきます。'},
+{id:'y5',q:'天気図で「日本の南の太平洋に大きな高気圧があり、日本をおおっている」。いつの天気図？',ok:['夏'],ng:['冬','梅雨','春'],ex:'小笠原気団（太平洋高気圧）が日本をおおう、南高北低の夏型です。'},
+{id:'y6',q:'天気図で「東西にのびた前線が、日本の南岸付近に何日もとどまっている」。何月ごろ？',ok:['6〜7月'],ng:['1〜2月','4月','11月'],ex:'梅雨前線（停滞前線）です。9月ごろの秋雨前線も、にたような形になります。'},
+{id:'y7',q:'天気図で「高気圧と低気圧が西から東へ交互に並んで進んでいる」。いつごろの天気図？',ok:['春か秋'],ng:['真冬','真夏','梅雨のまっさかり'],ex:'移動性高気圧と低気圧が交互に通り、天気が数日ごとに変わる季節です。'},
+{id:'y8',q:'箱をしきり板で2つに分け、左に冷やした空気、右に暖かい空気を入れた。しきり板をぬいた直後、冷たい空気はどう動く？',ok:['暖かい空気の下にもぐりこむように、右へ広がる'],ng:['暖かい空気の上に乗るように、右へ広がる','すぐに混ざって同じ温度になる','まったく動かない'],ex:'冷たい空気は重いので、下を通って広がります。寒冷前線とにたしくみです。'},
+{id:'y9',q:'冷たい空気と暖かい空気が同じくらいの力でおし合うと、前線はどうなる？',ok:['ほとんど動かない停滞前線になる'],ng:['すぐに消える','速く東へ進む寒冷前線になる','台風に変わる'],ex:'梅雨前線や秋雨前線がその例です。'},
+{id:'y10',q:'春に「黄砂」が日本まで飛んでくるのはなぜ？',ok:['大陸の乾いた土地の砂が、偏西風に乗って運ばれてくるから'],ng:['日本の砂浜の砂が、海風で運ばれるから','台風が砂を運んでくるから','南の島の砂が、南東の季節風で運ばれるから'],ex:'偏西風は西から東へふくので、大陸の砂を日本まで運びます。'},
+{id:'y11',q:'寒冷前線が通り過ぎたあと、気温はどうなることが多い？',ok:['下がる'],ng:['上がる','変わらない','急に30℃をこえる'],ex:'前線の後ろ（西側）には冷たい空気があるので、通過後は気温が下がり、北よりの風に変わります。'},
+{id:'y12',q:'温暖前線が通り過ぎたあと、気温はどうなることが多い？',ok:['上がる'],ng:['下がる','変わらない','急に氷点下になる'],ex:'温暖前線の後ろには暖かい空気があるので、通過後は気温が上がります。'}
+];
+// 天気図記号・台風の計算（毎回変わる）
+const DIRS=['北','北東','東','南東','南','南西','西','北西'];
+const WXN=['快晴','晴れ','くもり','雨','雪'];
+function genWx(){
+ const type=ri(0,5),uq=(ok,c)=>[...new Set(c.filter(x=>x!==ok))].slice(0,3);
+ if(type===0){const k=ri(0,4);return{id:'wx',fig:'wx',fd:{sym:k},q:'図の天気記号が表す天気は？',ok:[WXN[k]],ng:uq(WXN[k],shuf(WXN)),ex:'快晴は○、晴れは○にたて線、くもりは◎、雨は●、雪は○の中に＊のような印です。'}}
+ if(type===1){const n=ri(0,10),w=n<=1?'快晴':n<=8?'晴れ':'くもり';
+  return{id:'wx',q:`雨や雪はふっていない。空全体を10としたとき、雲の量が${n}のときの天気は？`,ok:[w],ng:uq(w,['快晴','晴れ','くもり','雨']),ex:`雲量0〜1は快晴、2〜8は晴れ、9〜10はくもり。雲量${n}なので「${w}」です。`}}
+ if(type===2){const d=ri(0,7),k=ri(0,4),f=ri(1,6),ok=DIRS[d];
+  return{id:'wx',fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号で、風はどの方角からふいている？（風向）',ok:[ok],ng:uq(ok,[DIRS[(d+4)%8],...shuf(DIRS)]),ex:`矢羽根がのびている方角が、風がふいてくる方角（風上）です。この記号は${ok}にのびているので「${ok}の風」。反対の${DIRS[(d+4)%8]}とまちがえないように。`}}
+ if(type===3){const d=ri(0,7),k=ri(0,4),f=ri(1,6),ok='風力'+f;
+  return{id:'wx',fig:'wx',fd:{sym:k,dir:d,f},q:'図の記号の風力はいくつ？',ok:[ok],ng:uq(ok,['風力'+(f+1),'風力'+(f+2),'風力'+Math.max(0,f-1),'風力'+(f+3)]),ex:`矢羽根の本数が風力を表します。この記号は${f}本なので風力${f}です。`}}
+ if(type===4){const P=ri(188,198)*5,r=1010-P,ok=`約${r}cm`;
+  return{id:'wx',q:`まわりの気圧が1010hPa、台風の中心の気圧が${P}hPaのとき、吸い上げ効果で中心付近の海面はおよそ何cm上がる？（1hPa低いと約1cm上がる）`,ok:[ok],ng:uq(ok,[`約${r*10}cm`,`約${Math.round(r/10)}cm`,`約${r+20}cm`,`約${P/10}cm`]),ex:`気圧の差は 1010−${P}＝${r}hPa。1hPaで約1cmなので、約${r}cm上がります。`}}
+ const v=ri(33,62),ok=v>=54?'猛烈な':v>=44?'非常に強い':'強い';
+ return{id:'wx',q:`最大風速が秒速${v}mの台風。強さの表し方は？`,ok:[ok],ng:uq(ok,['強い','非常に強い','猛烈な','超大型']),ex:`強い（秒速33m以上）、非常に強い（44m以上）、猛烈な（54m以上）。秒速${v}mなので「${ok}」。超大型は「大きさ」の表し方です。`}
+}
+
+const ALL=[...Q1,...Q2,...QX,...QW1,...QW2,...QWX];
 const BYID=Object.fromEntries(ALL.map(q=>[q.id,q]));
 
 // 湿度表乾球16〜23℃、差1〜5℃
@@ -296,19 +396,27 @@ function genHum(){
   return{id:'hum',fig:'hum',q:`乾球${t}℃、差${d}℃のとき湿度は${v}%。乾球と湿球の差は同じ${d}℃のまま、気温が${t3}℃の日の湿度は何％？`,ok:[v2+'%'],ng:uniq(v2+'%',shuf(c)),ex:`乾球${t3}℃の行と差${d}℃の列 → ${v2}%。差が同じでも気温がちがえば湿度は変わります。`}
 }
 
+const GEN={hum:genHum,bal:genBalloon,wx:genWx};
 const STAGES=[
- {key:'s1',name:'雲と雨1',sub:'雲のでき方・雲の種類・乾湿計',boss:'らんそう雲',col:['#c9b6ff','#7a52e0'],bg:['#7fd1ff','#d4c2ff'],acc:'drop',sky:'day',pool:()=>shuf(Q1).slice(0,10)},
- {key:'s2',name:'雲と雨2',sub:'雨量・気圧・海陸風・季節風',boss:'きあつ大王',col:['#8af5d6','#0fa37f'],bg:['#ffbe6b','#ff6fa5'],acc:'crown',sky:'sunset',pool:()=>shuf(Q2).slice(0,10)},
- {key:'hum',name:'湿度表チャレンジ',sub:'表の読みとり計算（毎回ちがう問題）',boss:'しつど魔人',col:['#8fe8ff','#2b7fe0'],bg:['#b8f7cf','#62c6ec'],acc:'horn',sky:'rainbow',pool:()=>Array.from({length:8},genHum)},
- {key:'kako',name:'入試チャレンジ',sub:'入試レベルの類似問題（数値が毎回変わる）',boss:'にゅうどう雲キング',col:['#ffe07a','#ff8a3d'],bg:['#232a78','#8a4fe0'],acc:'crown',sky:'night',pool:()=>[...Array.from({length:4},genBalloon),...shuf(QX)]},
- {key:'mix',name:'総まとめ',sub:'全範囲からランダム15問',boss:'かみなり将軍',col:['#ffa8dc','#e0408f'],bg:['#151a45','#4a2a8a'],acc:'bolt',sky:'storm',pool:()=>shuf([...Q1,...Q2,genHum(),genHum()]).slice(0,15)},
- {key:'rev',name:'にがて復習',sub:'まちがえた問題だけ',boss:'にがて雲',col:['#ffc2a8','#f0605a'],bg:['#ffe38a','#ffb07a'],acc:'band',sky:'day',pool:()=>shuf(miss().map(id=>id==='hum'?genHum():id==='bal'?genBalloon():BYID[id]).filter(Boolean))}
+ {grp:'雲と雨',key:'s1',name:'雲と雨1',sub:'雲のでき方・雲の種類・乾湿計',boss:'らんそう雲',col:['#c9b6ff','#7a52e0'],bg:['#7fd1ff','#d4c2ff'],acc:'drop',sky:'day',pool:()=>shuf(Q1).slice(0,10)},
+ {grp:'雲と雨',key:'s2',name:'雲と雨2',sub:'雨量・気圧・海陸風・季節風',boss:'きあつ大王',col:['#8af5d6','#0fa37f'],bg:['#ffbe6b','#ff6fa5'],acc:'crown',sky:'sunset',pool:()=>shuf(Q2).slice(0,10)},
+ {grp:'雲と雨',key:'hum',name:'湿度表チャレンジ',sub:'表の読みとり計算（毎回ちがう問題）',boss:'しつど魔人',col:['#8fe8ff','#2b7fe0'],bg:['#b8f7cf','#62c6ec'],acc:'horn',sky:'rainbow',pool:()=>Array.from({length:8},genHum)},
+ {grp:'雲と雨',key:'kako',name:'入試チャレンジ（雲）',sub:'入試レベルの類似問題（数値が毎回変わる）',boss:'にゅうどう雲キング',col:['#ffe07a','#ff8a3d'],bg:['#232a78','#8a4fe0'],acc:'crown',sky:'night',pool:()=>[...Array.from({length:4},genBalloon),...shuf(QX)]},
+ {grp:'天気の変化',key:'w1',name:'天気の変化1',sub:'偏西風・ひまわり・アメダス・気団と四季',boss:'シベリア雪だるま',shape:'snowman',col:['#ffffff','#8fb8e6'],bg:['#3f6fc4','#a9d2ff'],acc:'snow',sky:'snow',pool:()=>shuf(QW1).slice(0,10)},
+ {grp:'天気の変化',key:'w2',name:'天気の変化2',sub:'冬の天気・前線・台風・高潮',boss:'たいふうキング',shape:'swirl',col:['#9ff3ea','#12a497'],bg:['#2f3f86','#2fb5c9'],acc:'swirl',sky:'storm',pool:()=>shuf(QW2).slice(0,10)},
+ {grp:'天気の変化',key:'wx',name:'天気図チャレンジ',sub:'天気記号・風向・風力・台風の計算（毎回ちがう問題）',boss:'てんきず博士',shape:'orb',col:['#fff1a8','#eda400'],bg:['#ffd1e6','#b9a8ff'],acc:'cap',sky:'rainbow',pool:()=>Array.from({length:10},genWx)},
+ {grp:'天気の変化',key:'wkako',name:'入試チャレンジ（天気）',sub:'台風の風向き・天気図の季節・前線のしくみ',boss:'ぜんせん将軍',shape:'shield',col:['#f3f5fb','#7d8aa8'],bg:['#1b2a5c','#d44a6a'],acc:'plume',sky:'sunset',pool:()=>shuf([...QWX,genWx(),genWx()])},
+ {grp:'まとめ',key:'mix',name:'総まとめ',sub:'全範囲からランダム15問',boss:'かみなり将軍',col:['#ffa8dc','#e0408f'],bg:['#151a45','#4a2a8a'],acc:'bolt',sky:'storm',pool:()=>shuf([...Q1,...Q2,...QW1,...QW2,genHum(),genHum(),genWx(),genWx()]).slice(0,15)},
+ {grp:'まとめ',key:'rev',name:'にがて復習',sub:'まちがえた問題だけ',boss:'にがて雲',col:['#ffc2a8','#f0605a'],bg:['#ffe38a','#ffb07a'],acc:'band',sky:'day',pool:()=>shuf(miss().map(id=>GEN[id]?GEN[id]():BYID[id]).filter(Boolean))}
 ];
+
 
 // ---------- 保存（この端末のブラウザだけ） ----------
 const LS={get(k,d){try{const v=localStorage.getItem('kumo_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('kumo_'+k,JSON.stringify(v))}catch(e){}}};
 const miss=()=>LS.get('miss',ALL.filter(q=>q.star).map(q=>q.id));
 const setMiss=a=>LS.set('miss',[...new Set(a)]);
+// 新しい単元の「★苦手」を、既存の苦手リストに一度だけ追加する
+if(!LS.get('starW',false)){try{const m=LS.get('miss',null);if(m)LS.set('miss',[...new Set([...m,'w10','w11'])]);LS.set('starW',true)}catch(e){}}
 const TITLES=['きりさめ見習い','にわか雨ハンター','わた雲ナイト','うろこ雲マスター','気圧の賢者','積乱雲マスター','天気の大博士'];
 
 // ---------- アイテム・コイン・ガチャ ----------
@@ -364,34 +472,59 @@ function drawLv(){const xp=LS.get('xp',0),lv=Math.min(TITLES.length-1,Math.floor
 
 function drawHome(){
  const best=LS.get('best',{}),m=miss().length;
- $('stages').innerHTML=STAGES.map(s=>{const b=best[s.key]||{s:0,st:0};
+ $('stages').innerHTML=[...new Set(STAGES.map(s=>s.grp))].map(g=>`<h2 class="grp">${g}</h2><div class="grid">`+STAGES.filter(s=>s.grp===g).map(s=>{const b=best[s.key]||{s:0,st:0};
   const extra=s.key==='rev'?`<span class="tag">${m}問</span>`:'';
-  return `<button class="stage" style="--a:${s.bg[1]}" data-k="${s.key}" ${s.key==='rev'&&!m?'disabled style="opacity:.5"':''}><svg class="mini" viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'')}</svg><strong>${s.name}</strong><span>${s.sub}</span>${extra}<span>ボス：${s.boss}　ハイスコア ${b.s}</span><div class="stars">${'★'.repeat(b.st)}<s>${'★'.repeat(3-b.st)}</s></div></button>`}).join('');
+  return `<button class="stage" style="--a:${s.bg[1]}" data-k="${s.key}" ${s.key==='rev'&&!m?'disabled style="opacity:.5"':''}><svg class="mini" viewBox="0 0 240 170" aria-hidden="true">${bossSVG(s,'')}</svg><strong>${s.name}</strong><span>${s.sub}</span>${extra}<span>ボス：${s.boss}　ハイスコア ${b.s}</span><div class="stars">${'★'.repeat(b.st)}<s>${'★'.repeat(3-b.st)}</s></div></button>`}).join('')+'</div>').join('');
  drawLv();drawCoins();drawDex();
 }
 
 // ---------- ボス絵 ----------
+// ボスの体の形（単元ごとに選べる）。sil=輪郭、back=体の後ろ、front=体の上、over=顔の上、ck=ほっぺの位置、hl=光の反射
+const BODIES={
+ cloud:c2=>({sil:'<circle cx="70" cy="95" r="38"/><circle cx="170" cy="93" r="38"/><circle cx="118" cy="73" r="48"/><rect x="40" y="94" width="160" height="46" rx="23"/>',
+  back:`<g fill="${c2}" opacity=".9"><path d="M70 146q-4 10 0 14q4-4 0-14zM120 150q-4 10 0 14q4-4 0-14zM170 146q-4 10 0 14q4-4 0-14z"/></g>`,
+  hl:'M58 92a26 26 0 0 1 30-28',ck:[78,112,162]}),
+ snowman:c2=>({sil:'<ellipse cx="120" cy="136" rx="58" ry="30"/><circle cx="120" cy="84" r="47"/>',
+  back:'<path d="M70 128L34 104M44 110l-12-1M44 110l-3-11M170 128l36-24M196 110l12-1M196 110l3-11" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round" fill="none"/>',
+  front:`<path d="M80 124q40 14 80 0v11q-40 14-80 0z" fill="#ff6b8a"/><path d="M140 134l6 22h12l-6-24z" fill="#ff6b8a"/><circle cx="120" cy="148" r="4.5" fill="${c2}"/><circle cx="120" cy="160" r="4" fill="${c2}"/>`,
+  hl:'M86 66a36 36 0 0 1 24-24',ck:[86,108,154]}),
+ swirl:c2=>({sil:'<circle cx="120" cy="94" r="56"/>',
+  back:[0,120,240].map(r=>`<g transform="rotate(${r} 120 94)"><path d="M120 30q74 2 86 62" stroke="${c2}" stroke-width="18" fill="none" stroke-linecap="round" opacity=".85"/><path d="M206 92l8-14" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>`).join(''),
+  hl:'M74 84a46 46 0 0 1 30-34',ck:[80,112,160]}),
+ orb:c2=>({sil:'<circle cx="120" cy="96" r="56"/>',
+  back:'<path d="M160 58L198 16" stroke="#2a1d4a" stroke-width="4" stroke-linecap="round"/><path d="M198 16l14 8M192 23l14 8M186 30l14 8" stroke="#2a1d4a" stroke-width="4" stroke-linecap="round"/>',
+  over:'<circle cx="96" cy="89" r="20" fill="none" stroke="#2a1d4a" stroke-width="4"/><circle cx="144" cy="89" r="20" fill="none" stroke="#2a1d4a" stroke-width="4"/><path d="M116 86q4-4 8 0" stroke="#2a1d4a" stroke-width="4" fill="none"/>',
+  hl:'M74 86a46 46 0 0 1 30-34',ck:[80,116,160]}),
+ shield:c2=>({sil:'<path d="M52 42H188V98Q188 146 120 164Q52 146 52 98Z"/>',
+  front:'<path d="M60 50H180V98Q180 140 120 156Q60 140 60 98Z" fill="none" stroke="#ffd23d" stroke-width="3"/><path d="M56 60H184" stroke="#1d2b5f" stroke-width="4"/>'+[62,82,102].map(x=>`<path d="M${x} 60l9-14 9 14z" fill="#2f6fe0"/>`).join('')+[132,152,172].map(x=>`<path d="M${x-9} 60a9 9 0 0 1 18 0z" fill="#e2463f"/>`).join(''),
+  hl:'M66 98V74',ck:[80,114,160]})
+};
 function bossSVG(st,mood){
  const [c1,c2]=st.col,id='bg_'+st.key,hurt=mood==='hurt',low=!hurt&&G&&G.st===st&&G.hp<40,dk='#2a1d4a';
+ const B=(BODIES[st.shape]||BODIES.cloud)(c2),[ckl,cky,ckr]=B.ck;
  const eyes=hurt?`<path d="M88 82l16 10M104 82l-16 10M136 82l16 10M152 82l-16 10" stroke="${dk}" stroke-width="6" stroke-linecap="round"/>`
   :`<ellipse cx="96" cy="88" rx="13" ry="15" fill="#fff"/><ellipse cx="144" cy="88" rx="13" ry="15" fill="#fff"/><circle cx="98" cy="91" r="7" fill="${dk}"/><circle cx="146" cy="91" r="7" fill="${dk}"/><circle cx="101" cy="87" r="2.5" fill="#fff"/><circle cx="149" cy="87" r="2.5" fill="#fff"/>`
    +(low?`<path d="M82 70l26-6M158 70l-26-6" stroke="${dk}" stroke-width="5" stroke-linecap="round"/><path d="M182 62q8 12 0 18q-8-6 0-18z" fill="#9fe0ff"/>`
         :`<path d="M80 66l26 8M160 66l-26 8" stroke="${dk}" stroke-width="5" stroke-linecap="round"/>`);
- const mouth=hurt?`<ellipse cx="120" cy="120" rx="10" ry="8" fill="${dk}"/>`:low?`<path d="M106 124q14-10 28 0" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`
-  :`<path d="M104 114q16 14 32 0z" fill="${dk}"/><path d="M110 115l4 6 4-6M122 115l4 6 4-6" fill="#fff"/>`;
+ const mouth=hurt?`<ellipse cx="120" cy="118" rx="10" ry="8" fill="${dk}"/>`:low?`<path d="M106 122q14-10 28 0" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`
+  :`<path d="M104 112q16 14 32 0z" fill="${dk}"/><path d="M110 113l4 6 4-6M122 113l4 6 4-6" fill="#fff"/>`;
  const acc={
   crown:`<path d="M92 40l6-28 16 18 6-22 6 22 16-18 6 28z" fill="#ffd23d" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="120" cy="32" r="4.5" fill="#ff4f6d"/><circle cx="102" cy="34" r="3.5" fill="#3ad1ff"/><circle cx="138" cy="34" r="3.5" fill="#3ad1ff"/>`,
   horn:`<path d="M82 52l-18-34 30 22z M158 52l18-34-30 22z" fill="#fff4b8" stroke="#d6a400" stroke-width="3" stroke-linejoin="round"/>`,
   bolt:`<path d="M30 40l-12 24h12l-8 24 22-32h-12l8-16z M210 40l-12 24h12l-8 24 22-32h-12l8-16z" fill="#ffe14d" stroke="#d69a00" stroke-width="2"/>`,
+  snow:`${[[36,30],[204,34],[22,72],[218,70]].map(([x,y])=>`<g transform="translate(${x} ${y})" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M0-9V9M-8-5l16 10M-8 5l16-10"/></g>`).join('')}<path d="M90 46q30-40 60 0z" fill="#ff6b8a" stroke="#d94a6a" stroke-width="3" stroke-linejoin="round"/><rect x="86" y="42" width="68" height="10" rx="5" fill="#fff"/><circle cx="120" cy="12" r="7" fill="#fff"/>`,
+  swirl:`<path d="M120 46a8 8 0 1 1 8-8a16 16 0 1 1-16-16a24 24 0 1 1 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>`,
+  cap:`<path d="M76 46l44-20 44 20-44 20z" fill="#2a1d4a"/><path d="M98 52v12q22 8 44 0V52" fill="#2a1d4a"/><path d="M164 46v24" stroke="#ffd23d" stroke-width="3"/><circle cx="164" cy="72" r="4.5" fill="#ffd23d"/>`,
+  plume:`<path d="M120 44q-8-34 22-42q-14 18-4 42z" fill="#ff4f6d" stroke="#c22a4a" stroke-width="2"/>`,
   drop:`<path d="M120 4q12 18 0 26q-12-8 0-26z" fill="#6fd0ff" stroke="#fff" stroke-width="2"/>`,
   band:`<path d="M74 58q46-22 92 0" stroke="#ff4f6d" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M166 58l18-8m-18 8l16 10" stroke="#ff4f6d" stroke-width="6" stroke-linecap="round"/>`}[st.acc]||'';
- return `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="96" cy="50" r="160"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
- <ellipse cx="120" cy="160" rx="78" ry="7" fill="#000" opacity=".22"/>
- <g fill="${c2}" opacity=".9"><path d="M70 146q-4 10 0 14q4-4 0-14zM120 150q-4 10 0 14q4-4 0-14zM170 146q-4 10 0 14q4-4 0-14z"/></g>
- <defs><g id="sh_${st.key}"><circle cx="70" cy="95" r="38"/><circle cx="170" cy="93" r="38"/><circle cx="118" cy="73" r="48"/><rect x="40" y="94" width="160" height="46" rx="23"/></g></defs><use href="#sh_${st.key}" fill="${c2}" stroke="${c2}" stroke-width="7"/><use href="#sh_${st.key}" fill="url(#${id})"/>
- <path d="M58 92a26 26 0 0 1 30-28" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
- <ellipse cx="78" cy="112" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/><ellipse cx="162" cy="112" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/>
- ${acc}${eyes}${mouth}`;
+ const sh='sh_'+st.key;
+ return `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="96" cy="50" r="160"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient><g id="${sh}">${B.sil}</g></defs>
+ <ellipse cx="120" cy="162" rx="78" ry="7" fill="#000" opacity=".22"/>
+ ${B.back||''}<use href="#${sh}" fill="${c2}" stroke="${c2}" stroke-width="7" stroke-linejoin="round"/><use href="#${sh}" fill="url(#${id})"/>
+ <path d="${B.hl}" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
+ ${B.front||''}<ellipse cx="${ckl}" cy="${cky}" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/><ellipse cx="${ckr}" cy="${cky}" rx="11" ry="7" fill="#ff7fa8" opacity=".55"/>
+ ${acc}${eyes}${mouth}${B.over||''}`;
 }
 function skySVG(t){
  const hills=c=>`<path d="M0 260q80-50 160-10t160-20 80 10v70H0z" fill="${c}" opacity=".55"/><path d="M0 280q100-30 200 0t200-10v40H0z" fill="${c}"/>`;
@@ -402,12 +535,25 @@ function skySVG(t){
   sunset:`<circle cx="320" cy="250" r="70" fill="#fff0a0" opacity=".8"/>${cl(60,60,1)}${cl(200,110,.8)}${hills('#9a5ad8')}`,
   rainbow:`${['#ff6b6b','#ffa64d','#ffe14d','#5ed67a','#4ab6ff','#8a6bff'].map((c,i)=>`<path d="M-20 300a${220-i*14} ${220-i*14} 0 0 1 ${440-i*28} 0" transform="translate(${i*14} 0)" stroke="${c}" stroke-width="14" fill="none" opacity=".55"/>`).join('')}${cl(30,240,1)}${cl(330,236,1)}`,
   night:`${stars}<circle cx="340" cy="50" r="24" fill="#fff6c8"/><circle cx="352" cy="42" r="22" fill="#2a2f80"/>${hills('#1a1f5a')}`,
+  snow:`${Array.from({length:30},(_,i)=>`<circle cx="${(i*71)%400}" cy="${(i*43)%300}" r="${1.5+i%3}" fill="#fff" opacity=".8"/>`).join('')}<path d="M0 250q100-40 200-5t200-15v70H0z" fill="#fff" opacity=".9"/>`,
   storm:`${stars}<path d="M60 0l-20 60h18l-14 50 40-70h-20l16-40z" fill="#ffe14d" opacity=".35"/><path d="M340 20l-14 40h12l-10 34 28-48h-14l10-26z" fill="#ffe14d" opacity=".35"/>${hills('#2a1f5e')}`
  }[t]||'';
 }
 $('rain').innerHTML=Array.from({length:26},(_,i)=>`<line x1="${(i*37)%100}" y1="${(i*53)%60}" x2="${(i*37)%100-2}" y2="${(i*53)%60+12}" stroke="#9fd0ff" stroke-width=".8"/>`).join('');
 
 // ---------- 図 ----------
+
+function wxFig(fd){
+ const cx=110,cy=95,r=16,{sym,dir,f}=fd;let g=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${sym===3?'currentColor':'none'}" stroke="currentColor" stroke-width="3"/>`;
+ if(sym===1)g+=`<line x1="${cx}" y1="${cy-r}" x2="${cx}" y2="${cy+r}" stroke="currentColor" stroke-width="3"/>`;
+ if(sym===2)g+=`<circle cx="${cx}" cy="${cy}" r="${r*.5}" fill="none" stroke="currentColor" stroke-width="3"/>`;
+ if(sym===4)g+=[0,60,120].map(a=>{const x=Math.sin(a*Math.PI/180)*r*.8,y=Math.cos(a*Math.PI/180)*r*.8;return `<line x1="${cx-x}" y1="${cy-y}" x2="${cx+x}" y2="${cy+y}" stroke="currentColor" stroke-width="3"/>`}).join('');
+ if(dir!==undefined){const a=dir*45*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),L=66,ex=cx+ux*(r+L),ey=cy+uy*(r+L);
+  g+=`<line x1="${cx+ux*r}" y1="${cy+uy*r}" x2="${ex}" y2="${ey}" stroke="currentColor" stroke-width="3"/>`;
+  const px=-uy,py=ux;for(let i=0;i<f;i++){const bx=ex-ux*i*8,by=ey-uy*i*8;g+=`<line x1="${bx}" y1="${by}" x2="${bx+px*13+ux*4}" y2="${by+py*13+uy*4}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`}}
+ const lab=[['北',110,14],['南',110,186],['東',206,100],['西',14,100]].map(([t,x,y])=>`<text x="${x}" y="${y}" font-size="14" text-anchor="middle" fill="currentColor" opacity=".55">${t}</text>`).join('');
+ return `<svg viewBox="0 0 220 192" style="color:var(--ink);max-width:260px">${lab}${g}</svg>`;
+}
 function figHTML(f,q){
  if(f==='hum')return `<table><tr><th>乾球℃</th><th>差1</th><th>差2</th><th>差3</th><th>差4</th><th>差5</th></tr>${Object.keys(H).sort((a,b)=>b-a).map(t=>`<tr><th>${t}</th>${H[t].map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
  if(f==='bal'&&q){const {t0,t1,H}=q.fd,top=H?`${H}m`:'1000m',tl=t1===undefined?'?':`${t1}℃`;
@@ -416,6 +562,7 @@ function figHTML(f,q){
   ${t1===undefined?'':`<text x="70" y="24" font-size="14" fill="currentColor">まわりの気温 ${tl}</text>`}<text x="70" y="140" font-size="14" fill="currentColor">${t0}℃</text>
   <line x1="230" y1="135" x2="230" y2="48" stroke="#e2463f" stroke-width="3"/><path d="M222 54l8-12 8 12z" fill="#e2463f"/>
   <circle cx="230" cy="135" r="13" fill="#ffb3c7" stroke="#e2463f" stroke-width="2"/><text x="250" y="100" font-size="12" fill="#e2463f">空気の</text><text x="250" y="116" font-size="12" fill="#e2463f">かたまり</text></svg>`}
+ if(f==='wx'&&q)return wxFig(q.fd);
  return '';
 }
 
@@ -424,7 +571,7 @@ let G=null;
 function start(key){
  const st=STAGES.find(s=>s.key===key),qs=st.pool();
  if(!qs.length)return;
- G={st,qs,i:0,hearts:3,score:0,combo:0,maxc:0,right:0,wrong:[],hp:100,coin:0,shield:false};
+ G={st,qs,i:0,hearts:3,score:0,combo:0,maxc:0,right:0,wrong:[],hp:100,coin:0,shield:false,assisted:[]};
  $('home').classList.add('hide');$('result').classList.add('hide');$('battle').classList.remove('hide');
  $('bossname').textContent=st.boss;$('boss').innerHTML=bossSVG(st,'');
  $('arena').style.background=`linear-gradient(${st.bg[0]},${st.bg[1]})`;$('sky').innerHTML=skySVG(st.sky);
@@ -437,7 +584,7 @@ function hud(){
  $('hpfill').style.width=Math.max(0,G.hp)+'%';$('combo').textContent=G.combo>=2?`${G.combo}コンボ！`:'';
 }
 function show(){
- const q=G.qs[G.i];G.cur=q;G.sel=new Set();G.done=false;G.gone=new Set();G.double=false;G.hinted=false;G.scoped=false;
+ const q=G.qs[G.i];G.cur=q;G.sel=new Set();G.done=false;G.gone=new Set();G.double=false;G.hinted=false;G.scoped=false;G.helped=false;
  $('hint').innerHTML='';
  G.opts=shuf([...q.ok.map(t=>({t,ok:1})),...q.ng.map(t=>({t,ok:0}))]);
  G.multi=q.ok.length>1;
@@ -457,6 +604,7 @@ function drawItems(){
 function wrongLeft(){return G.opts.map((o,i)=>i).filter(i=>!G.opts[i].ok&&!G.gone.has(i))}
 function drawGone(){[...$('opts').children].forEach((b,i)=>{if(G.gone.has(i)){b.classList.add('gone');b.disabled=true;b.classList.remove('sel');G.sel.delete(i)}});$('decide').disabled=!G.sel.size}
 function maskEx(q){let t=q.ex;q.ok.forEach(a=>{[a,a.replace(/（.*?）/g,'')].forEach(s=>{if(s)t=t.split(s).join('○'.repeat(Math.min(s.length,4)))})});return t}
+const HELP=new Set(['glass','fan','bulb','scope','pass']); // 答えを助けるアイテム
 function useItem(k){
  if(!G||G.done||!(inv()[k]>0))return;
  const it=ITM[k];let msg='';
@@ -472,13 +620,14 @@ function useItem(k){
  else if(k==='scope'){if(G.scoped){toast('もう光っているよ');return}G.scoped=true;[...$('opts').children].forEach((b,i)=>{if(G.opts[i].ok)b.classList.add('glow')});msg='正解が光って見える！'}
  else if(k==='sun'){G.hearts=G.hearts<3?3:Math.min(MAXH,G.hearts+1);G.shield=true;msg='ハート回復＆お守り発動！'}
  else if(k==='pass'){addItem(k,-1);return passQ()}
+ if(HELP.has(k))G.helped=true;
  addItem(k,-1);beep(1);toast(`${it.n}：${msg}`);hud();
 }
 function passQ(){
  G.done=true;const q=G.cur;
  [...$('opts').children].forEach((b,i)=>{b.disabled=true;b.classList.remove('sel');if(G.opts[i].ok)b.classList.add('ok')});
- $('decide').classList.add('hide');G.hp-=100/G.qs.length;
- $('fb').innerHTML='<div class="fb ok"><b>ワープ雲でパスした！（正解は緑）</b><span></span></div>';
+ $('decide').classList.add('hide');G.hp-=100/G.qs.length;G.helped=true;G.assisted.push(q);setMiss([...miss(),q.id]);
+ $('fb').innerHTML='<div class="fb ok"><b>ワープ雲でパスした！（正解は緑）　この問題はにがて復習に入ります</b><span></span></div>';
  $('fb').querySelector('span').textContent=q.ex;fx('beam');
  const end=G.i>=G.qs.length-1;$('next').textContent=end?'けっかを見る':'つぎへ';$('next').classList.remove('hide');hud();
 }
@@ -499,8 +648,9 @@ function judge(){
   const mult=Math.min(3,1+Math.floor(G.combo/3)*.5),dbl=G.double?2:1,pts=Math.round(100*mult)*dbl;G.score+=pts;
   const c=(10+Math.min(10,(G.combo-1)*2))*dbl;G.coin+=c;addCoins(c);
   G.hp-=100/G.qs.length;
-  if(G.st.key==='rev')m=m.filter(x=>x!==q.id);
-  $('fb').innerHTML=`<div class="fb ok"><b>せいかい！ +${pts}${mult>1?`（×${mult}）`:''}${dbl>1?' ハンマー2倍！':''}　コイン+${c}</b><span></span></div>`;
+  if(G.helped){m.push(q.id);G.assisted.push(q)}
+  else if(G.st.key==='rev')m=m.filter(x=>x!==q.id);
+  $('fb').innerHTML=`<div class="fb ok"><b>せいかい！ +${pts}${mult>1?`（×${mult}）`:''}${dbl>1?' ハンマー2倍！':''}　コイン+${c}${G.helped?'<br>アイテムを使ったので、にがて復習に入ります':''}</b><span></span></div>`;
   fx('beam');const bs=$('boss');bs.innerHTML=bossSVG(G.st,'hurt');bs.classList.remove('hit');void bs.offsetWidth;bs.classList.add('hit');
   setTimeout(()=>{if(G)bs.innerHTML=bossSVG(G.st,'')},700);beep(1);
  }else{G.combo=0;G.wrong.push(q);m.push(q.id);
@@ -528,8 +678,9 @@ function finish(){
  $('rscore').textContent=G.score;
  $('rstars').innerHTML='★'.repeat(stars)+`<s style="color:var(--line);text-decoration:none">${'★'.repeat(3-stars)}</s>`;
  $('rinfo').textContent=`${G.right}問正解 / 最大${G.maxc}コンボ${bonus?` / ハートボーナス+${bonus}`:''}${G.score>b.s?' / ハイスコア更新！':''} / コイン+${G.coin}${cb?`（クリアボーナス${cb}ふくむ）`:''}`;
- $('rmiss').innerHTML=G.wrong.length?'<li style="list-style:none;margin-left:-1.2em;font-weight:700">まちがえた問題（にがて復習に入りました）</li>'+G.wrong.map(()=>'<li></li>').join(''):'';
- [...$('rmiss').querySelectorAll('li:not([style])')].forEach((li,i)=>li.textContent=`${G.wrong[i].q.replace(/【すべて】選びなさい。/,'')} → ${G.wrong[i].ok.join('・')}`);
+ const sec=(t,arr)=>arr.length?`<li style="list-style:none;margin-left:-1.2em;font-weight:700">${t}</li>`+arr.map(()=>'<li class="mq"></li>').join(''):'';
+ $('rmiss').innerHTML=sec('まちがえた問題（にがて復習に入りました）',G.wrong)+sec('アイテムを使った問題（にがて復習に入りました）',G.assisted);
+ [...$('rmiss').querySelectorAll('li.mq')].forEach((li,i)=>{const q=[...G.wrong,...G.assisted][i];li.textContent=`${q.q.replace(/【すべて】選びなさい。/,'')} → ${q.ok.join('・')}`});
  drawLv();
 }
 function goHome(){G=null;$('battle').classList.add('hide');$('result').classList.add('hide');$('home').classList.remove('hide');drawHome()}
